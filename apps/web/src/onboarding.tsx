@@ -5,36 +5,39 @@ import type { View } from './model';
 
 export type TourAction = 'capture' | 'voice';
 
-// Introduce the workspace before offering capture and optional voice setup.
+// Follow the same photo, voice, personal, shared and community flow as the workspace.
 const steps: { kicker: string; title: string; text: string; note?: string; view?: View; target?: string; action?: TourAction; label?: string; link?: { href: string; label: string } }[] = [
   { kicker: 'Welcome to Everwhere', title: 'Keep the moments that stay with you.',
-    text: 'Bring your photos, places and stories together. Take a quick look around, then start with a memory of your own.',
+    text: 'Revisit your own memories, discover your friends’ perspectives, and bring a moment back with photos and a few remembered details.',
     note: 'You can skip this tour and reopen it anytime with the help button in the menu bar.' },
-  { kicker: 'Explore', title: 'A place to come back to.',
-    text: 'Explore is your home. Open a memory to see its photos and place. On a computer, move over the ASCII picture to reveal the photograph.',
-    note: 'The menu bar takes you to Explore, Remember, Watch and Create.',
+  { kicker: 'My Memories', title: 'Your moments, all in one place.',
+    text: 'Choose a moment from the timeline. Open its photos, read the story, or revisit the skiing memory from Mont Tremblant. Hover over the ASCII picture to reveal the photograph.',
+    note: 'Albums, Stories and Films keep everything you create within My Memories.',
     view: 'explore', target: '.hero' },
-  { kicker: 'Your timeline', title: 'One moment leads to another.',
-    text: 'Choose a memory in the timeline to revisit it. Use New memory to add a title, place and date for another moment.',
-    view: 'explore', target: '.timeline' },
-  { kicker: 'Remember', title: 'Keep the story behind the photo.',
-    text: 'Search photos and notes, answer a story prompt, or add a recollection in your own words. Review your changes before confirming them.',
-    view: 'remember', target: '.menu button:nth-child(2)' },
-  { kicker: 'Watch', title: 'See the moments together.',
-    text: 'Play the storyboard to preview the sequence. Choose Create film to render a film from the memory\'s media, then review and approve it to watch or download.',
-    view: 'watch', target: '.menu button:nth-child(3)' },
-  { kicker: 'Create', title: 'Make it your own.',
-    text: 'Browse photo and video albums, choose photos for an immersive album, or read the memory as a journal. Visual DNA sets the color grade across your project.',
-    view: 'create', target: '.menu button:nth-child(4)' },
-  { kicker: 'Capture', title: 'Start with something you kept.',
-    text: 'Open Capture, confirm permission and choose your photos or clips. Review each item, select the memory it belongs to, then confirm the link.',
-    note: 'Close Capture to continue the tour. Use the project picker beside the logo to start a private collection.',
-    view: 'explore', target: '.top-capture', action: 'capture', label: 'Open Capture' },
+  { kicker: 'Upload photos', title: 'Start with three photos.',
+    text: 'Choose three photos from your library, upload them for review, then confirm which memory each photo belongs to. You can create a memory from the review inbox.',
+    note: 'Close Upload memories to continue. Any number of photos works when you make your own memory.',
+    view: 'explore', target: '.top-capture', action: 'capture', label: 'Upload photos' },
   { kicker: 'Optional · VoiceOS', title: 'Tell it in your own voice.',
     text: 'Type your memories, or use VoiceOS on Mac. Open VoiceOS from Applications, focus a text field here and hold Fn to dictate. Review the words before continuing.',
-    note: 'For voice commands, open Apps → Custom → Everwhere in VoiceOS and enter the connection details from setup.',
-    view: 'explore', target: '.menu-actions', action: 'voice', label: 'Set up VoiceOS',
-    link: { href: 'https://www.voiceos.com', label: 'Get VoiceOS' } }
+    note: 'Pair Apps → Custom → Everwhere to use commands such as “Open Shared Memories” or “Open Generate.”',
+    view: 'generate', target: '.generation-workspace .memory-prompt', action: 'voice', label: 'Set up VoiceOS',
+    link: { href: 'https://www.voiceos.com', label: 'Get VoiceOS' } },
+  { kicker: 'Shared Memories', title: 'You were there together.',
+    text: 'Open the Tremblant weekend and switch between your friends’ perspectives. Add a photo and your own recollection, then choose Create together to combine the group’s photos.',
+    note: 'These sample collections use fictional contributors. Your additions stay in this browser session.',
+    view: 'shared', target: '.menu button:nth-child(2)' },
+  { kicker: 'Community Memories', title: 'See the same place differently.',
+    text: 'Explore sample memories from the mountain, village and gondola. Open a collection, choose a contributor, and discover the details they remembered.',
+    view: 'community', target: '.menu button:nth-child(3)' },
+  { kicker: 'Generate', title: 'Photos plus the details you remember.',
+    text: 'Select your photos, dictate or type a prompt, then choose Generate memory. After ten seconds, a prepared photo preview opens with your words.',
+    note: 'This demo previews your selected photos. The prepared immersive-world integration connects here.',
+    view: 'generate', target: '.menu button:nth-child(4)' },
+  { kicker: 'Make it yours', title: 'Start with a moment worth keeping.',
+    text: 'You’re ready. Add your photos, revisit a memory, or explore a different perspective. Use the project picker to start a private collection.',
+    note: 'The Everwhere logo takes you back to the landing page. This tour is always available from the help button.',
+    view: 'explore' }
 ];
 
 export function Tour({ step, setStep, close, view, paused, ready, go, run }: {
@@ -116,7 +119,7 @@ export function Tour({ step, setStep, close, view, paused, ready, go, run }: {
       <div className="tour-head"><span className="tour-badge">Quick tour</span>
         <span className="tutorial-count" aria-label={`Step ${step + 1} of ${steps.length}`}>[{steps.map((item, index) => index <= step ? '#' : '.').join('')}] {step + 1}/{steps.length}</span>
         <button className="icon-btn" onClick={leave} aria-label="Close tutorial"><X size={18} /></button></div>
-      {step === 0 && <div className="tutorial-image"><AsciiImage src="/landing/photos/lake.webp" /><img src="/landing/photos/lake.webp" alt="" /></div>}
+      {step === 0 && <div className="tutorial-image"><AsciiImage src="/media/tremblant-village.webp" /><img src="/media/tremblant-village.webp" alt="" /></div>}
       <div className="tour-body" key={step} aria-live="polite">
         <p className="eyebrow">{current.kicker}</p>
         <h3 id="tour-title" tabIndex={-1}>{current.title}</h3>

@@ -121,7 +121,7 @@ export function Capture({ state, base, items, visible, reload, preview, renderMe
     }
   }
   return <div className="capture-content" ref={content}>
-    <div className="capture-info"><Camera size={23} /><p>Choose photos, clips, or a voice note. Review each source before it becomes part of a memory.</p></div>
+    <div className="capture-info"><Camera size={23} /><p>Start with three photos from your library, or choose any photos and clips you want to keep. Review each source, then open Generate to describe the memory with VoiceOS or your keyboard.</p></div>
     <label className="check-row"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} disabled={busy} />
       <span>I have permission to keep these sources in this private project.</span></label>
     <div className="capture-inputs">

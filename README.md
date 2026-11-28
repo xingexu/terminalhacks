@@ -1,6 +1,8 @@
 # Everwhere
 
-Everwhere is a private memory app for turning selected photos, clips, and recollections into an explorable timeline, albums, journals, and films. This build implements the private web workflow from the V2 handoff. The ASCII landing dissolves over black into Explore, then the tutorial opens after the home page has loaded for one second. Reopen the tutorial with the menu bar help button. Choose **Create a project** to begin, or explore an illustrated Dolomites sample with fictional copy and labeled, generated imagery.
+Everwhere is a private memory app for turning selected photos, clips, and recollections into an explorable timeline, albums, journals, and films. The workspace opens with **My Memories**, **Shared Memories**, **Community Memories**, and **Generate**. The ASCII landing dissolves over black into My Memories, then the tutorial opens after the home page has loaded for one second. Reopen the tutorial with the menu bar help button. Choose **Create a project** to begin, or explore the Mont Tremblant sample with fictional stories and generated imagery.
+
+Shared and community collections are interactive demos with fictional contributors. Photo and text contributions remain in the current browser session. Generate accepts selected photos and a typed or Fn-dictated description, waits ten seconds, then opens a prepared photo preview. Tejass’s immersive-world integration can replace this preview once his scene is connected. Albums, stories, films, and imported scenes remain available within My Memories.
 
 ## Run locally
 
@@ -16,7 +18,7 @@ Open `http://localhost:4173`. Set `PORT` to change the port and `EVERWHERE_DATA`
 
 ## Try the workflow
 
-1. Create or select a memory. Open **Capture**, confirm permission, and choose photos, clips, or a voice note. Each upload waits in the review inbox. Use **New memory** in the inbox when you need a destination.
+1. Create or select a memory. Open **Upload photos**, confirm permission, and choose photos, clips, or a voice note. Select three photos to follow the demo. Each upload waits in the review inbox. Use **New memory** in the inbox when you need a destination.
 2. Use the candidate reasons to choose a memory, preview the link or attributed recollection, and confirm it. Switch between **Memories**, **Studio**, and **Stories** to see the updated memory.
 3. In **Films**, preview a film, render it, and approve it before playback or download. A confirmed voice note can become narration. Corrections and revocation can make a prior film stale.
 4. **Studio → Photo album** lets you select reviewed photos from one memory or the whole project, ordered by capture date. Choose **Enter album** to walk through a designed coastal setting. Use WASD or the on-screen arrows to move, drag to look, Shift to sprint, and E to open a nearby photograph and its story. The map and **Next photo** let you jump between stops. Photo selections apply to the current walk, and visited-photo progress is saved in this browser. **Memories → Enter memory** opens the same experience for that memory.
@@ -27,11 +29,11 @@ Open `http://localhost:4173`. Set `PORT` to change the port and `EVERWHERE_DATA`
 
 Install [Ollama](https://ollama.com/download), start its server on `127.0.0.1:11434`, and run `ollama pull qwen3-vl:4b` on the machine running Everwhere. The model download is approximately 3.3 GB.
 
-In **Explore → Step inside this photo**, select a confirmed original photo. Type remembered details or focus the description field and hold **Fn** with VoiceOS running and configured for dictation. Release Fn, review the inserted words, and connect the desired Higgsfield account. This OAuth connection belongs to Everwhere and requires its own authorization. Confirm permission and select **Generate immersive scene**.
+The existing provider workflow remains available through its API and OAuth return route. It accepts a confirmed original photo and remembered details, then uses a connected Higgsfield account. This OAuth connection belongs to Everwhere and requires its own authorization. The main workspace’s **Generate** action opens the prepared demo preview.
 
 The local vision model interprets the photo into a bounded scene plan. Higgsfield 3D Jutsu builds that plan as editable geometry and exports a GLB. This version uses estimated geometry and simple materials. Scale and hidden areas are inferred. The photo remains local, while the interpreted layout and remembered details are sent to Higgsfield and retained in its account. Everwhere stores OAuth credentials server-side in owner-only files under the private data directory.
 
-Progress appears in Explore. Approve the completed reconstruction and choose **Walk in** the scene. The viewer tries the generated standing position and uses the mesh for collision. If that position is obstructed, choose a clear floor surface. WASD moves, dragging turns, Shift sprints, and Space jumps. Imported scans and the designed photo album remain available alongside generated scenes.
+Progress appears in My Memories. Approve the completed reconstruction and choose **Walk in** the scene. The viewer tries the generated standing position and uses the mesh for collision. If that position is obstructed, choose a clear floor surface. WASD moves, dragging turns, Shift sprints, and Space jumps. Imported scans and the designed photo album remain available alongside generated scenes.
 
 Jobs retain source identity, request identity, provider project and operation IDs. A changed or withdrawn source invalidates its generated scene. **Check and resume generation** reconciles saved operations after interruption. Removing a local source makes the Everwhere scene unavailable. Manage copies retained by Higgsfield in that account.
 

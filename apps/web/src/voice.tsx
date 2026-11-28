@@ -63,6 +63,7 @@ export function VoicePanel({ base, state }: { base: string; state: Snapshot }) {
       <h3 id="voice-start-title">Open VoiceOS on your Mac</h3>
       <p>Launch <strong>VoiceOS</strong> from Applications or Spotlight. Open <strong>Apps → Custom → Everwhere</strong> and keep the integration enabled.</p>
       <VoiceShortcut />
+      <p>In Agent Mode, try “Open My Memories,” “Open Shared Memories,” “Open Community Memories,” or “Open Generate.” For a memory description, focus its text field and use Fn dictation.</p>
       <div className="voice-example"><div><small>Try your first question</small><p>“What memory is open in Everwhere?”</p></div>
         <button className="icon-btn" aria-label="Copy example question" onClick={() => void copy('What memory is open in Everwhere?', 'Example question')}><Copy size={16} /></button></div>
       <p className="muted">Keep Everwhere running. A successful command updates the bridge activity above.</p>

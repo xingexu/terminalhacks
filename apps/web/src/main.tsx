@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent, type ReactNod
 import { createRoot } from 'react-dom/client';
 import {
   ArrowDownToLine, ArrowRight, AudioLines, BookOpen, Box, Camera, ChevronDown, ChevronRight,
-  CircleHelp, Compass, Feather, Film, Fingerprint, Images, LockKeyhole, MapPin, Mic, Plus, Settings, X
+  CircleHelp, Globe2, Sparkles, Users, Film, Fingerprint, Images, LockKeyhole, MapPin, Mic, Plus, Settings, X
 } from 'lucide-react';
 import '@fontsource-variable/dm-sans';
 import '@fontsource/instrument-serif/400.css';
@@ -15,6 +15,7 @@ import { VoicePanel } from './voice';
 import { Capture } from './capture';
 import { GenerationForm } from './generation';
 import { Create, Explore, Remember, Watch, type ViewActions } from './views';
+import { Collections, MemoryGenerator, type GenerationSeed } from './collections';
 import { art, AsciiArt, AsciiSpinner } from './ascii';
 import {
   api, displayDate, isVisual, localDateTime, sourceURL, type Command, type Memory, type Observation, type Project, type Proposal,
@@ -22,10 +23,15 @@ import {
 } from './model';
 
 const nav = [
-  { id: 'explore', name: 'Explore', icon: Compass },
-  { id: 'remember', name: 'Remember', icon: BookOpen },
-  { id: 'watch', name: 'Watch', icon: Film },
-  { id: 'create', name: 'Create', icon: Feather }
+  { id: 'explore', name: 'My Memories', icon: Images },
+  { id: 'shared', name: 'Shared Memories', icon: Users },
+  { id: 'community', name: 'Community Memories', icon: Globe2 },
+  { id: 'generate', name: 'Generate', icon: Sparkles }
+] as const;
+const personalViews: View[] = ['explore', 'remember', 'watch', 'create'];
+const personalTabs = [
+  { id: 'explore', name: 'Memories' }, { id: 'create', name: 'Albums' },
+  { id: 'remember', name: 'Stories' }, { id: 'watch', name: 'Films' }
 ] as const;
 
 type Dialog =
@@ -218,6 +224,7 @@ function App() {
   const [loading, setLoading] = useState(true);
   const [tour, setTour] = useState<number | null>(null);
   const [tourPending, setTourPending] = useState(true);
+  const [generationSeed, setGenerationSeed] = useState<GenerationSeed | null>(null);
   const ref = useRef('');
   const earlyRoute = useRef<View | null>(null);
   const tabs = useRef<HTMLElement>(null);
@@ -235,6 +242,7 @@ function App() {
     setState(null);
     setItems([]);
     setStartupError('');
+    setGenerationSeed(null);
     if (id) localStorage.setItem('everwhere-project', id);
     else {
       localStorage.removeItem('everwhere-project');
@@ -246,7 +254,7 @@ function App() {
       const [, p, id, view] = location.pathname.split('/');
       const requested = p === 'p' && list.some(item => item.id === id) ? id : '';
       const returnEvent = new URLSearchParams(location.search).get('generate');
-      if (requested && nav.some(item => item.id === view)) earlyRoute.current = view as View;
+      if (requested && (nav.some(item => item.id === view) || personalViews.includes(view as View))) earlyRoute.current = view as View;
       else if (location.pathname === '/app' && !returnEvent) earlyRoute.current = 'explore';
       const last = localStorage.getItem('everwhere-project');
       chooseProject(requested || list.find(item => item.id === last)?.id || list[0]?.id || '');
@@ -299,8 +307,8 @@ function App() {
 
   useEffect(() => {
     if (!state || state.projectId !== project) return;
-    // Sessions saved before Universe and Archive were removed fall back to Explore.
-    const target = '/p/' + project + '/' + (nav.find(item => item.id === state.session.view) ?? nav[0]).id;
+    const route = personalViews.includes(state.session.view) ? state.session.view : (nav.find(item => item.id === state.session.view) ?? nav[0]).id;
+    const target = '/p/' + project + '/' + route;
     if (location.pathname !== target) history.replaceState(null, '', target);
     document.title = 'Everwhere · ' + state.title;
   }, [project, state]);
@@ -353,7 +361,8 @@ function App() {
     approve: job => guarded(() => preview('artifact.approve', { artifactId: job.id, dependencyHash: job.inputHash })),
     setGrade: preset => guarded(() => preview('profile.set', { preset })),
     openWorld: () => show('world'),
-    openGeneration: () => { if (current) setDialog({ kind: 'generate', eventId: current.id }); }
+    openGeneration: () => { setGenerationSeed(null); openView('generate'); },
+    openSceneDetails: () => { if (current) setDialog({ kind: 'generate', eventId: current.id }); }
   };
 
   // The tour's buttons press the same controls the user would.
@@ -362,7 +371,8 @@ function App() {
     else show(action);
   };
   const currentNav = nav.find(item => item.id === state?.session.view) ?? nav[0];
-  const screen = currentNav.id;
+  const screen: View = state && personalViews.includes(state.session.view) ? state.session.view : currentNav.id;
+  const personal = personalViews.includes(screen);
   const currentAnchor = state?.anchors.find(item => item.id === state.session.anchorId && item.eventId === current?.id);
   const hasMedia = state && !!project;
   const captureOpen = dialog?.kind === 'capture' || (dialog?.kind === 'confirm' && !!dialog.fromCapture);
@@ -370,9 +380,9 @@ function App() {
   const memoryPictures = state && current ? state.media.filter(item => current.sourceIds.includes(item.id) && isVisual(item)) : [];
   const hiddenByLens = state?.session.lens === 'originals' ? memoryPictures.filter(item => item.provenance !== 'original').length : 0;
   const lensHidesAll = hiddenByLens > 0 && hiddenByLens === memoryPictures.length;
-  const dateLabel = state?.demo && state.events.length ? 'October 12–14, 2024' : current?.startAt ? displayDate(current.startAt) : '';
+  const dateLabel = current?.startAt ? displayDate(current.startAt) : '';
   const sectionTitles: Record<Dialog['kind'], string> = {
-    library: 'Projects', settings: 'Project settings', voice: 'Connect VoiceOS', capture: 'Capture memory',
+    library: 'Projects', settings: 'Project settings', voice: 'Connect VoiceOS', capture: 'Upload memories',
     memory: 'New memory', recollection: 'Add a recollection', correction: 'Correct memory',
     help: 'Welcome to Everwhere', source: 'Source evidence', confirm: 'Review change', world: 'Import 3D scene', generate: 'Step inside your photo'
   };
@@ -382,11 +392,11 @@ function App() {
       <a className="brand" href="/" aria-label="Everwhere home"><span className="brand-mark"><AsciiArt art={art.mark} /></span><img className="brand-logo" src="/landing/everwhere-logo.webp" alt="Everwhere" width="480" height="174" /></a>
       <button className="workspace-project" onClick={() => show('library')} aria-label={'Switch project, current project ' + (state?.title || 'Projects')}><span className="project-icon"><Images size={17} /></span><strong>{state?.title || 'Projects'}</strong><ChevronDown size={15} /></button>
       <nav className="menu" aria-label="Views" ref={tabs}>{nav.map(({ id, name, icon: Icon }) =>
-        <button key={id} className={screen === id ? 'active' : ''} aria-current={screen === id ? 'page' : undefined}
-          onClick={() => openView(id)} disabled={!state}><Icon size={17} />{name}</button>)}</nav>
+        <button key={id} className={currentNav.id === id ? 'active' : ''} aria-current={currentNav.id === id ? 'page' : undefined}
+          onClick={() => { if (id === 'generate') setGenerationSeed(null); openView(id); }} disabled={!state}><Icon size={17} />{name}</button>)}</nav>
       <div className="menu-actions">
         <button className="btn compact subtle menu-voice" onClick={() => show('voice')} disabled={!state} aria-label="Connect VoiceOS"><AudioLines size={16} /> <span>VoiceOS</span></button>
-        <button className="btn top-capture" onClick={() => state ? show('capture') : show('library')}><Camera size={17} /> <span>{state ? <>Capture<span className="capture-word"> memory</span></> : 'Projects'}</span>{items.length > 0 && <span className="pending-count" aria-label={items.length + ' pending sources'}>{items.length}</span>}</button>
+        <button className="btn top-capture" onClick={() => state ? show('capture') : show('library')}><Camera size={17} /> <span>{state ? 'Upload photos' : 'Projects'}</span>{items.length > 0 && <span className="pending-count" aria-label={items.length + ' pending sources'}>{items.length}</span>}</button>
         <button className="icon-btn" onClick={() => { setTourPending(false); setTour(0); }} aria-label="Open tutorial" title="Open tutorial"><CircleHelp size={18} /></button>
       </div>
     </header>
@@ -395,20 +405,26 @@ function App() {
       {!startupError && (loading || (!state && project)) && <div className="load-state" role="status"><AsciiSpinner /> Opening your universe…</div>}
       {!loading && !state && !project && <div className="load-state"><AsciiArt art={art.universe} /><h1>Every life is a world.</h1><button className="btn primary" onClick={() => show('library')}><Plus size={17} /> Create a project</button></div>}
       {state && <div className="main-content">
-        <div className="project-head"><div>
-          <h1>{state.title}</h1>
-          <div className="project-details">{dateLabel && <span>{dateLabel}</span>}{dateLabel && current && <span className="dot-separator" />}
-            {current && <span><MapPin size={14} />{state.demo ? 'The Italian Alps' : current.placeLabel}</span>}
+        <div className="memory-workspace-heading"><div><span className="eyebrow">{state.title}</span>
+          <h1>{currentNav.name}</h1>
+          {personal && <div className="project-details">{dateLabel && <span>{dateLabel}</span>}{dateLabel && current && <span className="dot-separator" />}
+            {current && <span><MapPin size={14} />{current.placeLabel}</span>}
             {!!state.events.length && <><span className="dot-separator" /><span>{state.events.length} {state.events.length === 1 ? 'memory' : 'memories'}</span></>}
-          </div></div>
+          </div>}</div>
+          {personal && <button className="btn" onClick={() => { setGenerationSeed(null); openView('generate'); }}><Sparkles size={16} /> Bring a memory to life <ArrowRight size={16} /></button>}
         </div>
-        {lensHidesAll && <div className="notice lens-notice" role="status"><Fingerprint size={18} /><div><strong>Originals only is on</strong>
+        {personal && <nav className="memory-subnav" aria-label="My Memories tools">{personalTabs.map(tab => <button key={tab.id} aria-pressed={screen === tab.id} onClick={() => openView(tab.id)}>{tab.name}</button>)}</nav>}
+        {lensHidesAll && personal && <div className="notice lens-notice" role="status"><Fingerprint size={18} /><div><strong>Originals only is on</strong>
           <p>{hiddenByLens} {hiddenByLens === 1 ? 'picture in this memory is illustrated or imagined, so it is' : 'pictures in this memory are illustrated or imagined, so they are'} hidden.</p></div>
           <button className="btn compact" onClick={() => select({ lens: 'all' })}>Show all pictures</button></div>}
         {screen === 'explore' && <Explore state={state} event={current} actions={actions} />}
         {screen === 'watch' && <Watch state={state} event={current} actions={actions} />}
         {screen === 'create' && <Create state={state} event={current} actions={actions} />}
         {screen === 'remember' && <Remember state={state} event={current} actions={actions} />}
+        <section hidden={screen !== 'shared'}><Collections key={project + '-shared'} kind="shared" onGenerate={seed => { setGenerationSeed(seed); openView('generate'); }} /></section>
+        <section hidden={screen !== 'community'}><Collections key={project + '-community'} kind="community" onGenerate={seed => { setGenerationSeed(seed); openView('generate'); }} /></section>
+        {screen === 'generate' && <MemoryGenerator key={project + ':' + current?.id + ':' + (generationSeed?.title ?? 'personal')} state={state} event={current} seed={generationSeed}
+          onUpload={() => show('capture')} onVoiceSetup={() => show('voice')} onReturn={() => openView(generationSeed?.returnView ?? 'explore')} />}
       </div>}
     </main>
     {tour !== null && <Tour step={tour} setStep={setTour} close={() => setTour(null)} view={screen} paused={!!dialog} ready={!!state} go={openView} run={runTour} />}
@@ -424,7 +440,7 @@ function App() {
       }} />}
       {hasMedia && state && dialog.kind === 'voice' && <VoicePanel base={base} state={state} />}
       {state && dialog.kind === 'generate' && state.events.filter(event => event.id === dialog.eventId).map(event => <GenerationForm key={event.id} state={state} event={event}
-        done={async () => { await refresh(); dismiss(); setNotice('Scene generation started. Progress appears in Explore.'); }} />)}
+        done={async () => { await refresh(); dismiss(); setNotice('Scene generation started. Progress appears in My Memories.'); }} />)}
       {state && current && dialog.kind === 'world' && <WorldForm state={state} event={current} base={base}
         done={async () => { await refresh(); dismiss(); setNotice('Reconstruction uploaded for approval.'); }} />}
       {hasMedia && state && captureOpen && <div hidden={dialog.kind === 'confirm'}><Capture state={state} base={base} items={items} visible={dialog.kind === 'capture'} reload={refresh}

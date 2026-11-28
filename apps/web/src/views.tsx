@@ -29,6 +29,7 @@ export type ViewActions = {
   setGrade: (profile: Profile) => void;
   openWorld: () => void;
   openGeneration: () => void;
+  openSceneDetails: () => void;
 };
 
 export function Empty({ icon, title, children }: { icon: ReactNode; title: string; children?: ReactNode }) {
@@ -169,7 +170,7 @@ export function Explore({ state, event, actions }: { state: Snapshot; event?: Me
           <h2>{event.title}</h2>
           <div className="hero-location"><MapPin size={15} /> {event.placeLabel}{anchor && <><span className="dot-separator" /> {anchor.title}</>}</div>
           <div className="button-row">
-            <button className="btn hero-cta" onClick={actions.openGeneration}><Box size={17} /> Step inside this photo <ArrowRight size={16} /></button>
+            <button className="btn hero-cta" onClick={actions.openGeneration}><Sparkles size={17} /> Bring this memory to life <ArrowRight size={16} /></button>
             {photos.length > 0 ? <button className="btn hero-cta" onClick={openAlbum}><Compass size={17} /> Enter photo album <ArrowRight size={16} /></button> :
               <button className="btn hero-cta" onClick={actions.openCapture}><Camera size={16} /> Add photos</button>}
             {active && <button className="glass-icon" aria-label="Waypoint story" onClick={() => setShowStory(!showStory)}><BookOpen size={17} /></button>}
@@ -186,7 +187,7 @@ export function Explore({ state, event, actions }: { state: Snapshot; event?: Me
     </div>}
     {(state.sceneJobs ?? []).filter(job => job.eventId === event.id && job.status !== 'ready').slice(0, 1).map(job =>
       <div className="notice" role="status" key={job.id}><Box size={18} /><div><strong>{job.status === 'interpreting' ? 'Interpreting your photo' : job.status === 'building' ? 'Building your scene in Higgsfield' : job.status === 'queued' ? 'Scene generation queued' : 'Scene needs attention'}</strong>
-        <p>{job.error || 'You can continue browsing while the scene is prepared.'}</p><button className="btn compact" onClick={actions.openGeneration}>Scene details</button></div></div>)}
+        <p>{job.error || 'You can continue browsing while the scene is prepared.'}</p><button className="btn compact" onClick={actions.openSceneDetails}>Scene details</button></div></div>)}
     {(pendingWorld || world || media.some(item => item.provenance === 'original' && item.mime.startsWith('image/'))) && <div className="world-actions button-row">
       {worlds.map(item => item.id !== spatial && <button key={item.id} className="btn compact" onClick={() => setSpatial(item.id)}><Box size={15} /> {item.format === 'glb' ? 'Walk in ' : 'Explore '}{item.title}</button>)}
       {pendingWorld && <button className="btn compact" onClick={() => actions.approve(pendingWorld)}><Check size={15} /> Approve reconstruction</button>}
