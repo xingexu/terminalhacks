@@ -13,9 +13,10 @@ export function integrationManifest(origin = 'http://127.0.0.1:4173') {
   return {
     schemaVersion: 1,
     id: 'com.everwhere.memories',
-    version: '0.2.0',
+    version: '0.3.0',
     name: 'Everwhere',
     summary: 'Find memories, revisit places, and review your stories by voice.',
+    asr: { vocabulary: ['Everwhere', 'Mont-Tremblant', 'My Memories', 'Shared Memories'] },
     publisher: { id: 'everwhere', name: 'Everwhere' },
     repository: 'https://github.com/xingexu/terminalhacks',
     runtime: { kind: 'local-mcp', command: 'node', args: ['apps/mcp/index.mjs'] },

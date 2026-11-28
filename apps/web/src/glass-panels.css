@@ -1,0 +1,87 @@
+/* The cards tint the ASCII backdrop without allocating a blur layer per photograph. */
+.memory-space,
+body:not(.landing-active) dialog.account-dialog {
+  --panel-tint: #243441;
+  --panel-light: linear-gradient(145deg, #d9fff21f, #d9fff203 46%, #a9afe81a);
+  --panel-rim: #d1e0eb55;
+  --panel-edge: inset 0 1px 0 #effffb59, inset 1px 0 0 #b8e9e519,
+    inset 0 -1px 0 #d5cfff24;
+  --panel-shadow: 0 10px 30px #070b142d;
+}
+
+.memory-space .memory-tile,
+.memory-space :is(.camera-roll-panel, .notification-panel, .toast, .modal),
+body:not(.landing-active) dialog.account-dialog,
+.memory-space .voice-dock-row {
+  color: #f7faf9;
+  background: var(--panel-light), var(--panel-tint);
+  border: 1px solid var(--panel-rim);
+  box-shadow: var(--panel-edge), var(--panel-shadow);
+}
+.memory-space .memory-tile {
+  border-radius: 19px;
+}
+.memory-space .tile-caption {
+  flex: 1;
+  width: 100%;
+  border-top: 1px solid #f1fffd38;
+  background: linear-gradient(160deg, #bbd8dc12, transparent 76%);
+}
+.memory-space .memory-tile:is(:hover, :focus-visible) {
+  border-color: #dcf8f2ab;
+  box-shadow: var(--panel-edge), 0 8px 24px #05081157;
+}
+.memory-space .new-tile {
+  border-style: dashed;
+}
+.memory-space .voice-dock-row {
+  width: fit-content;
+  max-width: 100%;
+  padding: 2px 15px;
+  border-radius: 24px;
+}
+.memory-space :is(.notification-panel, .camera-roll-panel, .toast) {
+  border-radius: 18px;
+}
+.memory-space .notification-list .notification-unread {
+  background: #a7e5d014;
+}
+.memory-space .notification-heading,
+.memory-space .notification-list li {
+  border-bottom-color: #c7dfdc2b;
+}
+.memory-space .modal,
+body:not(.landing-active) dialog.account-dialog {
+  border-radius: 24px;
+  --radius: 12px;
+}
+.memory-space .modal::backdrop,
+body:not(.landing-active) dialog.account-dialog::backdrop {
+  background: #080d17a3;
+}
+.memory-space .modal :is(.capture-info, .capture-choice, .inbox-item, .workspace-project, .notice, .connection-state, .voice-start, .voice-pairing, .voice-shortcut, .diff > div) {
+  background: linear-gradient(145deg, #c9e7ea13, #515a8910), #0e192355;
+  border: 1px solid #dbe6f12e;
+  border-radius: 12px;
+}
+
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .memory-space .memory-tile { --panel-tint: #192b38bc; }
+  .memory-space :is(.camera-roll-panel, .notification-panel, .toast, .modal, .voice-dock-row),
+  body:not(.landing-active) dialog.account-dialog {
+    --panel-tint: #182532b8;
+    -webkit-backdrop-filter: blur(18px) saturate(145%);
+    backdrop-filter: blur(18px) saturate(145%);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  .memory-space :is(.memory-tile, .camera-roll-panel, .notification-panel, .toast, .modal, .voice-dock-row),
+  body:not(.landing-active) dialog.account-dialog {
+    background: #192530;
+    border-color: #b9c7cc;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

@@ -1,20 +1,5 @@
 .generation-reference { width: 100%; max-height: 240px; object-fit: contain; background: var(--surface); border-radius: 8px; }
 .generation-form textarea { width: 100%; }
-.photo-album { display:grid; gap:18px; }
-.album-toolbar { display:flex; align-items:center; justify-content:space-between; gap:14px; }
-.album-toolbar label { display:flex; align-items:center; gap:12px; color:var(--text-muted); font-size:12px; }
-.album-toolbar select { min-height:40px; padding:8px 28px 8px 12px; width:auto; background:var(--surface-2); color:var(--text); border:1px solid var(--border); border-radius:7px; }
-.album-launch { display:flex; justify-content:space-between; align-items:center; gap:24px; padding:24px; border:1px solid var(--border); border-radius:13px; background:var(--surface); }
-.album-launch h3 { font:36px/1.1 var(--display); margin:6px 0 10px; overflow-wrap:anywhere; }
-.album-launch p, .album-instruction { color:var(--text-muted); font-size:12px; margin:0; }
-.album-launch .btn { flex-shrink:0; }
-.album-card { position:relative; padding:0; text-align:left; }
-.album-source { padding:0; border:0; background:none; color:inherit; width:100%; text-align:left; cursor:pointer; }
-.album-card.excluded .media-image { opacity:.45; }
-.album-card .album-check { position:absolute; right:10px; top:10px; display:grid; place-items:center; padding:0; width:32px; height:32px; color:var(--accent-fg); background:var(--primary-action); border:1px solid #ffffff7a; border-radius:6px; cursor:pointer; box-shadow:0 2px 12px #0005; }
-.album-card .album-check[aria-pressed=false] { background:#151515c4; color:white; }
-@media (max-width:600px) { .album-launch { align-items:flex-start; flex-direction:column; padding:20px; gap:18px; }.album-launch h3 { font-size:30px; }.album-launch .btn { width:100%; }.album-toolbar { flex-wrap:wrap; } }
-
 .tutorial-image { height: 184px; position: relative; overflow: hidden; border-radius: 9px; }
 .tutorial-image img { width: 100%; height: 100%; object-fit: cover; }
 .tutorial-image::after { content: ''; position: absolute; inset: 0; background: linear-gradient(transparent 30%, #0a0a0ae6); }
@@ -78,61 +63,4 @@ kbd { display: inline-block; font: 11px ui-monospace, monospace; color: var(--te
   .tutorial-copy { min-height: 0; padding-bottom: 18px; }
   .tutorial-copy h3 { font-size: 36px; }
   .tutorial-actions, .tutorial-actions .button-row { flex-wrap: wrap; gap: 8px; }
-}
-
-/* The tutorial sits in the middle of the screen and blurs everything behind it. */
-.tour-backdrop { position: fixed; inset: 0; z-index: 8; display: grid; place-items: center; padding: 18px; overflow-y: auto; background: #0a0a0ab8; -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); animation: fade-in 320ms ease both; }
-.tour-backdrop[hidden] { display: none; }
-.tour-backdrop.is-leaving { animation: fade-out 220ms ease both; }
-.tour { width: min(520px, 100%); max-height: calc(100svh - 36px); overflow-y: auto; overscroll-behavior: contain; display: grid; gap: 20px; padding: clamp(20px, 3vw, 30px); background: linear-gradient(150deg, #242424, #171717); border: 1px solid #454541; border-radius: 18px; box-shadow: 0 24px 80px #0009; animation: rise-in 320ms cubic-bezier(.2, .8, .2, 1) both; }
-.is-leaving .tour { animation: sink-out 220ms ease both; }
-.tour-head { display: flex; align-items: center; gap: 12px; color: var(--quiet); font-size: .7rem; }
-.tour-head .icon-btn { margin: -8px -8px -8px auto; }
-.tour-badge { font: 400 .68rem var(--mono); letter-spacing: .06em; text-transform: uppercase; }
-.tour .tutorial-image { height: 124px; border: 1px solid var(--border); }
-.tour-body { display: grid; gap: 13px; align-content: start; animation: step-in 240ms cubic-bezier(.2, .8, .2, 1) both; }
-.tour-body h3 { font: clamp(2rem, 4vw, 2.7rem)/1.08 var(--display); letter-spacing: -.02em; text-wrap: balance; }
-.tour-body h3:focus { outline: none; }
-.tour-body p { color: var(--text-muted); font-size: .94rem; line-height: 1.65; }
-.tour-body .eyebrow { font-size: .66rem; color: var(--quiet); }
-.tour-body .tour-note { font-size: .84rem; padding-left: 12px; border-left: 1px solid var(--line-strong); }
-.tour-do { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 6px; }
-.tour-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding-top: 16px; border-top: 1px solid #3e3e3b; }
-.tour-actions .text-button { color: var(--text-muted); font-size: .86rem; }
-.tour-actions button { min-height: 44px; }
-/* Hybrid steps: the card docks in a corner and the real control is lit and usable. */
-.tour-backdrop { transition: background-color 380ms ease, backdrop-filter 380ms ease; }
-.tour-backdrop.is-docked { place-items: end; padding: 22px; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none; overflow: visible; }
-.tour-backdrop.is-docked.dock-left { place-items: end start; }
-.tour-backdrop.is-docked.dock-top { align-items: start; }
-.is-docked .tour { width: min(430px, 100%); pointer-events: auto; position: relative; z-index: 1; }
-.is-docked .tour-body { min-height: 0; }
-.is-docked .tour-body h3 { font-size: 2rem; }
-.tour-spot { position: fixed; border: 2px solid #fffefa; border-radius: 18px; box-shadow: 0 0 0 200vmax #0a0a0ab3; pointer-events: none; transition: top 380ms cubic-bezier(.2, .8, .2, 1), left 380ms cubic-bezier(.2, .8, .2, 1), width 380ms cubic-bezier(.2, .8, .2, 1), height 380ms cubic-bezier(.2, .8, .2, 1); animation: fade-in 320ms ease both; }
-@keyframes fade-in { from { opacity: 0; } }
-@keyframes fade-out { to { opacity: 0; } }
-@keyframes rise-in { from { opacity: 0; transform: translateY(18px) scale(.975); } }
-@keyframes sink-out { to { opacity: 0; transform: translateY(10px) scale(.985); } }
-@keyframes step-in { from { opacity: 0; transform: translateX(14px); } }
-/* Dialogs and messages arrive the same way. */
-.modal[open] { animation: rise-in 300ms cubic-bezier(.2, .8, .2, 1) both; }
-.modal[open]::backdrop { animation: fade-in 260ms ease both; }
-.toast { animation: rise-in 300ms cubic-bezier(.2, .8, .2, 1) both; }
-
-/* The workspace gathers itself as the landing page's characters finish scattering. */
-.app-frame { animation: app-in 350ms ease-out both; }
-@keyframes app-in { from { opacity: 0; } }
-
-@media (max-width: 600px) {
-  .tour-backdrop, .tour-backdrop.is-docked { padding: 12px; }
-  .tour { max-height: calc(100svh - 24px); gap: 16px; }
-  .is-docked .tour { width: 100%; }
-  .tour .tutorial-image { height: 100px; }
-  .tour-head { gap: 8px; font-size: .64rem; }
-  .tour-badge { font-size: .62rem; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .app-frame, .tour-backdrop, .tour, .tour-body, .tour-spot,
-  .tour-backdrop.is-leaving, .is-leaving .tour { animation: none; transition: none; }
 }

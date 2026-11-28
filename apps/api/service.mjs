@@ -66,6 +66,16 @@ export function createEvent(state, input) {
   return event;
 }
 
+export function createNamedMemory(state, { requestId, expectedRevision, title }) {
+  const key = 'memory:' + requestId;
+  const payload = { title: title.trim(), expectedRevision };
+  const prior = replay(state, key, payload);
+  if (prior) return prior;
+  revision(state, expectedRevision);
+  const event = createEvent(state, payload);
+  return record(state, key, payload, { id: event.id, title: event.title });
+}
+
 export function updateSession(state, input) {
   const { eventId, view, lens, anchorId } = input;
   const previous = { ...state.session };

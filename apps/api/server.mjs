@@ -9,12 +9,13 @@ import { readFileSync } from 'node:fs';
 import Ajv from 'ajv';
 import formats from 'ajv-formats';
 import { createStore } from './store.mjs';
+import { browserToken, registerAccountRoutes, setBrowserCookie } from './accounts.mjs';
 import { createHiggsfield } from './higgsfield.mjs';
 import { createSceneWorker, queueScene, sceneInputHash } from './scene-jobs.mjs';
 import { visionReady } from './scene-plan.mjs';
 import { integrationManifest } from '../mcp/manifest.mjs';
 import {
-  assertCapture, capturePreview, cleanMedia, commitCommand, createEvent, createFilmWorker, gapQuestion, getSnapshot,
+  assertCapture, capturePreview, cleanMedia, commitCommand, createEvent, createNamedMemory, createFilmWorker, gapQuestion, getSnapshot,
   inbox, observe, previewCommand, previewFilm, queueFilm, resolveEvent, revokeCapture, startCapture, updateSession
 } from './service.mjs';
 import { ingest, removeMedia } from '../../packages/media/local.mjs';
@@ -32,10 +33,6 @@ const ajv = new Ajv({ strict: false });
 formats(ajv);
 const toolDefinitions = JSON.parse(readFileSync(join(root, 'packages/contracts/mcp-tools.json'))).tools;
 const toolValidation = new Map(toolDefinitions.map(tool => [tool.name, ajv.compile(tool.inputSchema)]));
-
-function cookie(request, name) {
-  return (request.headers.cookie || '').split(';').map(item => item.trim()).find(item => item.startsWith(name + '='))?.slice(name.length + 1);
-}
 
 async function streamFile(request, reply, path, mime) {
   const { size } = await stat(path);
@@ -84,6 +81,7 @@ export async function createApp({ dataDir = resolve(process.env.EVERWHERE_DATA |
     reply.code(status).send({ ok: false, code: error.status ? error.code : status === 413 ? 'FILE_TOO_LARGE' : 'REQUEST_FAILED', message: safe, ...error.details });
   });
   app.get('/health', async () => ({ ok: true }));
+  registerAccountRoutes(app, store);
 
   function auth(req, projectId) {
     let identity;
@@ -92,7 +90,7 @@ export async function createApp({ dataDir = resolve(process.env.EVERWHERE_DATA |
       check(identity, 401, 'TOKEN_EXPIRED', 'Pair VoiceOS again to continue.');
       check(identity.project === projectId, 404, 'PROJECT_NOT_FOUND', 'That private project is unavailable.');
     } else {
-      identity = store.browser(cookie(req, 'ew_session'));
+      identity = store.browser(browserToken(req));
       check(identity, 401, 'SESSION_REQUIRED', 'Open Everwhere to start a private workspace.');
     }
     return identity;
@@ -110,12 +108,11 @@ export async function createApp({ dataDir = resolve(process.env.EVERWHERE_DATA |
   };
 
   app.get('/v1/bootstrap', async (req, reply) => {
-    let identity = store.browser(cookie(req, 'ew_session'));
+    let identity = store.browser(browserToken(req));
     if (!identity) {
       identity = store.newBrowser();
-      const secure = req.protocol === 'https' || req.headers['x-forwarded-proto'] === 'https';
-      reply.header('Set-Cookie', 'ew_session=' + identity.token + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000' + (secure ? '; Secure' : ''));
-      store.create(identity.actor, 'Mont Tremblant', true);
+      setBrowserCookie(req, reply, identity.token);
+      store.create(identity.actor, 'The Dolomites', true);
     }
     return { ok: true, data: store.list(identity.actor) };
   });
@@ -397,6 +394,12 @@ export async function createApp({ dataDir = resolve(process.env.EVERWHERE_DATA |
       case 'retrieve_media': return read(req, state => rank(state, input.query, input.eventId));
       case 'select_event': return update(req, 'session.changed', state => updateSession(state, { eventId: resolveEvent(state, input.query).id }));
       case 'navigate_anchor': return update(req, 'session.changed', state => updateSession(state, { anchorId: input.anchorId, view: 'explore' }));
+      case 'create_memory': return update(req, 'revision.committed', state => createNamedMemory(state, input));
+      case 'navigate_gallery': {
+        const { actor, project } = scope(req);
+        check(store.notifyGallery(actor, project, input), 409, 'VIEWER_OFFLINE', 'Open this project in Everwhere to navigate the gallery.');
+        return { ok: true, data: { title: 'Navigation sent to Everwhere.' } };
+      }
       case 'switch_view': return update(req, 'session.changed', state => updateSession(state, { view: input.view }));
       case 'set_lens': {
         check(input.mode !== 'dream', 400, 'LENS_UNAVAILABLE', 'Dream mode is unavailable.');
@@ -441,7 +444,6 @@ export async function createApp({ dataDir = resolve(process.env.EVERWHERE_DATA |
   if (serveWeb && existsSync(buildDir)) {
     await app.register(staticFiles, { root: buildDir, wildcard: false, serve: false });
     app.get('/assets/*', (req, reply) => reply.sendFile('assets/' + req.params['*']));
-    app.get('/media/*', (req, reply) => reply.sendFile(req.params['*'], join(buildDir, 'media')));
     app.get('/environment/*', (req, reply) => reply.sendFile('environment/' + req.params['*']));
     app.get('/', (req, reply) => reply.sendFile('index.html', landingDir));
     app.get('/landing/*', (req, reply) => reply.sendFile(req.params['*'], landingDir));

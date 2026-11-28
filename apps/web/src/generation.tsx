@@ -3,13 +3,13 @@ import { ArrowRight, AudioLines, Box, ExternalLink } from 'lucide-react';
 import { api, sourceURL, type Memory, type Snapshot } from './model';
 
 type Connection = { connected: boolean; account?: string; visionReady: boolean };
-export function GenerationForm({ state, event, done }: { state: Snapshot; event: Memory; done: () => Promise<void> }) {
+export function GenerationForm({ state, event, done, initialDescription }: { state: Snapshot; event: Memory; initialDescription?: string; done: () => Promise<void> }) {
   const base = '/projects/' + state.projectId;
   const photos = state.media.filter(item => event.sourceIds.includes(item.id) && item.provenance === 'original' && item.mime.startsWith('image/'));
   const draftKey = 'everwhere-scene-' + state.projectId + '-' + event.id;
   const [draft] = useState(() => { try { return JSON.parse(sessionStorage.getItem(draftKey) || '{}') as { sourceId?: string; description?: string }; } catch { return {}; } });
   const [sourceId, setSourceId] = useState(photos.find(photo => photo.id === draft.sourceId)?.id ?? photos[0]?.id ?? '');
-  const [description, setDescription] = useState(draft.description ?? '');
+  const [description, setDescription] = useState((initialDescription ?? draft.description ?? '').slice(0, 4000));
   const [consent, setConsent] = useState(false);
   const [connection, setConnection] = useState<Connection | null>(null);
   const [error, setError] = useState('');

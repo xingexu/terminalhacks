@@ -1,9 +1,17 @@
 {
   "schemaVersion": 1,
   "id": "com.everwhere.memories",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "name": "Everwhere",
   "summary": "Find memories, revisit places, and review your stories by voice.",
+  "asr": {
+    "vocabulary": [
+      "Everwhere",
+      "Mont-Tremblant",
+      "My Memories",
+      "Shared Memories"
+    ]
+  },
   "publisher": {
     "id": "everwhere",
     "name": "Everwhere"
@@ -89,7 +97,7 @@
     },
     {
       "name": "select_event",
-      "description": "Resolve event query or show candidates; selection only.",
+      "description": "Select a saved project event by title for editing or reviewing source material. For opening a photo library tile, including a sample memory, use navigate_gallery.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -125,7 +133,7 @@
     },
     {
       "name": "switch_view",
-      "description": "Switch view while retaining the active event. explore = My Memories; shared = Shared Memories; community = Community Memories; generate = Generate. universe, remember, watch, create, and archive remain supported.",
+      "description": "Open a section of Everwhere. Use explore for Home, remember for My Memories, watch for Shared Memories, and create for Community. For a specific gallery tile or perspective use navigate_gallery.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -134,9 +142,6 @@
               "universe",
               "remember",
               "explore",
-              "shared",
-              "community",
-              "generate",
               "watch",
               "create",
               "archive"
@@ -145,6 +150,118 @@
         },
         "required": [
           "view"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "navigate_gallery",
+      "description": "Navigate the photo galleries in an open, paired Everwhere browser. To open a memory, provide its visible title or its one-based tile position. Supply a section if the user specifies one. To change perspectives or close the viewer, send only the action. This sends a navigation request without changing memory content. For Camera roll, use camera_roll to bring up the photo selection panel; only the user can choose personal photos.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "open",
+              "next",
+              "previous",
+              "close",
+              "camera_roll"
+            ],
+            "description": "Open a tile, move to the adjacent photo perspective, or close the current viewer. Use camera_roll to open the photo panel in Home."
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "remember",
+              "watch",
+              "create"
+            ],
+            "description": "Optional gallery for open: remember is My Memories, watch is Shared Memories, create is Community."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "\\S",
+            "description": "Memory title, for example NBA game or Mont-Tremblant."
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000,
+            "description": "One-based position in the gallery, counting memory tiles from the start."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "properties": {
+              "action": {
+                "const": "open"
+              }
+            },
+            "oneOf": [
+              {
+                "required": [
+                  "title"
+                ]
+              },
+              {
+                "required": [
+                  "position"
+                ]
+              }
+            ]
+          },
+          {
+            "properties": {
+              "action": {
+                "enum": [
+                  "next",
+                  "previous",
+                  "close",
+                  "camera_roll"
+                ]
+              }
+            },
+            "maxProperties": 1
+          }
+        ]
+      }
+    },
+    {
+      "name": "create_memory",
+      "description": "Create a new personal memory only when the user explicitly asks to build a named memory. Get the current revision from get_context first. Reuse the same request ID, title, and revision on retries. This creates an empty memory ready for photos.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180,
+            "pattern": "\\S",
+            "description": "The name given by the user."
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The project revision from get_context."
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "A unique UUID for this request, retained across retries."
+          }
+        },
+        "required": [
+          "title",
+          "expectedRevision",
+          "requestId"
         ],
         "additionalProperties": false
       }

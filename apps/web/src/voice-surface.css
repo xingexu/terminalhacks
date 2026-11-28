@@ -1,0 +1,61 @@
+.voice-dock {
+  width: min(100%, 1440px);
+  margin: clamp(18px, 2.8vh, 36px) auto 0;
+}
+.voice-dock-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+}
+.voice-dock .voice-dock-mic,
+.voice-dock .voice-pair-link {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  color: #e1eae5;
+  padding: 2px 0;
+}
+.voice-dock .voice-dock-mic {
+  gap: 8px;
+  font: 550 .84rem/1.25 'DM Sans Variable', sans-serif;
+}
+.voice-dock .voice-dock-mic svg {color: #ace1d5;}
+.voice-dock[data-mic=on] .voice-dock-mic svg {color: #acf6d6;filter: drop-shadow(0 0 6px #70dfc077);}
+.voice-dock .voice-pair-link {min-width: 36px;color: #c4cecb;gap: 5px;font-size:.81rem;}
+.voice-example {color: #cad3d1;font: 400 .81rem/1.5 'DM Sans Variable', sans-serif;}
+.voice-home > .voice-example {margin-top: 8px;}
+.voice-dock .voice-example {padding-inline-start: 14px;border-inline-start: 1px solid #9daea659;}
+.voice-feedback {
+  display: grid;
+  gap: 3px;
+  max-width: 64ch;
+  font: 450 .83rem/1.45 'DM Sans Variable', sans-serif;
+  overflow-wrap: anywhere;
+  color: #e0ebe7;
+}
+.voice-feedback:has(.voice-transcript), .voice-feedback:has([role=status]:not(:empty)) {margin-block-start: 10px;}
+.voice-transcript {color: #b8c4c1;}
+.voice-dock button:focus-visible {outline: 2px solid #b6f0df;outline-offset: 3px;border-radius: 6px;}
+@media (max-width: 520px) {
+  .voice-dock-row {gap: 2px 8px;}
+  .voice-dock .voice-example {padding-inline-start: 9px;flex: 1;min-width: 9ch;}
+}
+
+.voice-home .voice-caption {
+  display:inline-flex;align-items:center;justify-content:center;gap:10px;
+  min-height:48px;min-width:164px;padding:10px 23px;border-radius:999px;
+  color:#f5fbff;font-weight:580;letter-spacing:.008em;
+  border:1px solid #d9efff80;background:var(--nav-glass);box-shadow:var(--nav-glass-edge);
+  -webkit-backdrop-filter:blur(12px) saturate(135%);backdrop-filter:blur(12px) saturate(135%);
+}
+.voice-home .voice-caption:is(:hover,:focus-visible) {border-color:#eaffff;box-shadow:var(--nav-glass-edge),0 0 16px #a8f0e02b;}
+.voice-home .voice-caption[aria-pressed=true] {color:#d5fff1;border-color:#9df1d5;}
+.voice-home .voice-caption:focus-visible {outline:2px solid #ddfff4;outline-offset:4px;}
+.voice-home .voice-byline {margin-top:10px;color:#cfddd9;font-size:.82rem;line-height:1.5;}
+@media(prefers-reduced-transparency:reduce),(forced-colors:active) {
+  .voice-home .voice-caption {background:#22343d;-webkit-backdrop-filter:none;backdrop-filter:none;}
+}

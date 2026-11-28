@@ -1,0 +1,61 @@
+/* A single highlight follows the selected section. Button focus stays on the control. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
+  .memory-space .menu[data-indicator]::before {
+    display: block;
+    top: var(--pill-y);
+    height: var(--pill-h);
+    border: 1px solid #f1ffffa1;
+    border-radius: 14px;
+    background: linear-gradient(165deg, #efffffe3, #c6e8ebc7 46%, #ddd7f7d1);
+    box-shadow: inset 0 1px 1px #fff9, inset 0 -2px 4px #c0dbff88, 0 2px 8px #02091459;
+    pointer-events: none;
+    transition: transform 250ms cubic-bezier(.23,.8,.27,1), width 250ms cubic-bezier(.23,.8,.27,1);
+  }
+  .memory-space .menu[data-indicator] button:is(.active, .active:hover:enabled) {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+  .memory-space .menu[data-indicator] button {
+    transition: color 190ms ease-in-out, background-color 160ms ease-out;
+  }
+  @media (max-width: 580px) {
+    .memory-space .menu[data-indicator]::before { border-radius: 12px; }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .memory-space .memory-gallery,
+  .memory-space .voice-home {
+    animation: memory-view-appear 300ms cubic-bezier(.2,.75,.25,1);
+  }
+  .memory-space .modal[open],
+  body:not(.landing-active) .account-dialog[open],
+  .memory-space :is(.notification-panel, .camera-roll-panel) {
+    animation: memory-surface-appear 190ms ease-out;
+  }
+  .memory-space .modal[open]::backdrop,
+  body:not(.landing-active) .account-dialog[open]::backdrop {
+    animation: memory-backdrop-appear 170ms ease-out;
+  }
+  /* The workspace is already loaded. Bring its controls into focus during the scatter. */
+  :root[data-leaving] #workspace-root :is(.menubar, .main) {
+    animation: memory-world-reveal 720ms ease-out;
+  }
+}
+@keyframes memory-view-appear {
+  from { opacity: .45; translate: 0 7px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes memory-surface-appear {
+  from { opacity: .45; translate: 0 4px; }
+  to { opacity: 1; translate: 0 0; }
+}
+@keyframes memory-backdrop-appear {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes memory-world-reveal {
+  from { opacity: .35; }
+  to { opacity: 1; }
+}
