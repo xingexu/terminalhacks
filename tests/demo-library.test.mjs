@@ -88,6 +88,53 @@ test('changing a memory location retires its generated route and all active navi
   } finally { store.close(); await rm(dir, { recursive: true, force: true }); }
 });
 
+test('adding photos preserves route, anchors and saved recollection bindings', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'everwhere-more-photos-'));
+  const store = createStore(dir);
+  try {
+    const project = store.create('alice', 'My Memories');
+    const event = store.update('alice', project.id, null, state => {
+      const created = createEvent(state, { title: 'My trip', placeLabel: 'Mont-Tremblant' });
+      state.media.push({ id: 'original-photo', mime: 'image/jpeg', pending: false });
+      created.sourceIds = ['original-photo'];
+      state.session.lens = 'all';
+      return created;
+    }).data;
+    const original = await ensureMemoryTour(store, 'alice', project.id, dir, event.id);
+    const anchors = store.read('alice', project.id).anchors;
+    store.update('alice', project.id, null, state => {
+      state.recollections.push({ id: 'memory-detail', eventId: event.id, anchorId: anchors[0].id,
+        text: 'We stopped here for lunch.' });
+      state.session.activeWorldId = original.id;
+      state.session.anchorId = anchors[0].id;
+      state.media.push({ id: 'new-photo', mime: 'image/jpeg', pending: false });
+      state.events.find(item => item.id === event.id).sourceIds.push('new-photo');
+    });
+    const reused = await ensureMemoryTour(store, 'alice', project.id, dir, event.id);
+    assert.equal(reused.id, original.id);
+    assert.deepEqual(reused.sourceIds, ['original-photo']);
+    const after = store.read('alice', project.id);
+    assert.equal(after.worlds.length, 1);
+    assert.deepEqual(after.anchors, anchors);
+    assert.equal(after.session.activeWorldId, original.id);
+    assert.equal(after.session.anchorId, anchors[0].id);
+    assert.equal(after.recollections[0].anchorId, anchors[0].id);
+    assert.equal(after.anchors.some(anchor => anchor.id === after.recollections[0].anchorId), true);
+    // Removing evidence the route actually used must still invalidate it even
+    // when the memory retains another reviewed photo.
+    store.update('alice', project.id, null, state => {
+      state.events.find(item => item.id === event.id).sourceIds = ['new-photo'];
+    });
+    const replaced = await ensureMemoryTour(store, 'alice', project.id, dir, event.id);
+    assert.notEqual(replaced.id, original.id);
+    assert.deepEqual(replaced.sourceIds, ['new-photo']);
+    const invalidated = store.read('alice', project.id);
+    assert.equal(invalidated.worlds.find(world => world.id === original.id).revoked, true);
+    assert.equal(invalidated.recollections[0].anchorId, undefined);
+    assert.equal(invalidated.recollections[0].text, 'We stopped here for lunch.');
+  } finally { store.close(); await rm(dir, { recursive: true, force: true }); }
+});
+
 test('route invalidation preserves explicitly imported tours', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'everwhere-imported-tour-'));
   const store = createStore(dir);

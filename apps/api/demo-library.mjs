@@ -47,17 +47,24 @@ function tourInput(state, eventId) {
 
 function invalidateStaleTours(state, input) {
   if (!input) return;
+  // A route keeps its original evidence and stable anchors when more photos are
+  // added. Only losing evidence used by that route makes it stale.
   const stale = state.worlds.filter(world => world.eventId === input.event.id && world.format === 'tour' &&
     world.provider === 'Google Street View' && world.locationMatch && !world.revoked &&
-    (!input.inputHash || world.locationMatch !== input.destination?.key || world.inputHash !== input.inputHash));
+    (!input.inputHash || world.locationMatch !== input.destination?.key || !world.sourceIds?.length ||
+      world.sourceIds.some(id => !input.sourceIds.includes(id))));
   if (!stale.length) return;
   const ids = new Set(stale.map(world => world.id));
+  const removedAnchors = new Set(state.anchors.filter(anchor => ids.has(anchor.worldId)).map(anchor => anchor.id));
   for (const world of stale) Object.assign(world, { revoked: true, approved: false });
   if (state.anchors.some(anchor => ids.has(anchor.worldId) && anchor.id === state.session.anchorId)) {
     state.session.anchorId = null;
     state.session.anchorNavigationId = null;
   }
   state.anchors = state.anchors.filter(anchor => !ids.has(anchor.worldId));
+  for (const recollection of state.recollections) {
+    if (removedAnchors.has(recollection.anchorId)) delete recollection.anchorId;
+  }
   if (ids.has(state.session.activeWorldId)) {
     state.session.activeWorldId = null;
     delete state.session.activeViewerId;
