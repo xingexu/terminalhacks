@@ -48,10 +48,10 @@ const legacyDemoMedia = [
   { id: 'm-trail', caption: 'First light on the ridge', demoFile: 'trail.webp', hash: digest('trail') }
 ];
 const legacyDemoAnchors = [
-  { id: 'a-lake', title: 'Lakeshore' },
-  { id: 'a-boats', title: 'Boathouse' },
-  { id: 'a-cabin', title: 'Refuge' },
-  { id: 'a-trail', title: 'Ridge' }
+  { id: 'a-lake', eventId: 'e-lake', sourceIds: ['m-lake'], title: 'Lakeshore', position: [0, 0, 0], worldId: 'trail-e-lake' },
+  { id: 'a-boats', eventId: 'e-lake', sourceIds: ['m-boats'], title: 'Boathouse', position: [1, 0, 0], worldId: 'trail-e-lake' },
+  { id: 'a-cabin', eventId: 'e-cabin', sourceIds: ['m-cabin'], title: 'Refuge', position: [0, 0, 0], worldId: 'trail-e-cabin' },
+  { id: 'a-trail', eventId: 'e-trail', sourceIds: ['m-trail'], title: 'Ridge', position: [0, 0, 0], worldId: 'trail-e-trail' }
 ];
 const demoEvents = [
   { id: 'e-lake', title: 'Place Saint-Bernard village', placeLabel: 'Mont-Tremblant, Québec, Canada', startAt: '2025-01-18T15:00:00-05:00', story: 'We wandered through Place Saint-Bernard as snow settled over the village. The gondola rose above the rooftops, and the lights made the evening feel unhurried.', gps: [46.2142, -74.5859], sourceIds: ['m-lake', 'm-boats'], tags: 'Mont Tremblant Québec Place Saint-Bernard village snow gondola winter' },
@@ -70,23 +70,47 @@ const demoAnchors = [
   { id: 'a-cabin', eventId: 'e-cabin', sourceIds: ['m-cabin'], title: 'Après-ski', position: [0, 0, 0] },
   { id: 'a-trail', eventId: 'e-trail', sourceIds: ['m-trail'], title: 'First tracks', position: [0, 0, 0] }
 ];
-const eventSampleFields = ['title', 'placeLabel', 'startAt', 'story', 'gps', 'tags'];
-const mediaCaptionFields = ['caption'];
+const eventSampleFields = ['title', 'placeLabel', 'startAt', 'story', 'gps', 'sourceIds', 'tags'];
+const eventRecognitionFields = ['title', 'placeLabel', 'startAt', 'story', 'gps', 'tags'];
+const mediaSampleFields = ['caption', 'demoFile', 'hash'];
+const anchorSampleFields = ['eventId', 'sourceIds', 'title', 'position', 'worldId'];
 
-function hasLegacyFields(record, legacy, fields) {
-  return fields.some(field => Object.hasOwn(record, field) && digest(record[field]) === digest(legacy[field]));
+function matchesSeedFields(record, seed, fields) {
+  return fields.every(field => Object.hasOwn(record, field) && digest(record[field]) === digest(seed[field]));
 }
 
-function replaceLegacyFields(record, legacy, replacement, fields) {
-  let changed = false;
-  for (const field of fields) {
-    if (Object.hasOwn(record, field) && digest(record[field]) === digest(legacy[field]) &&
-        digest(record[field]) !== digest(replacement[field])) {
-      record[field] = structuredClone(replacement[field]);
-      changed = true;
-    }
-  }
-  return changed;
+function profileSetHistory(item) {
+  return profiles.some(profile => item.label === 'Applied ' + profile + ' grade');
+}
+
+function hasMaterialEventHistory(state, eventId) {
+  return (state.history ?? []).some(item => item.eventId === eventId && !profileSetHistory(item)) ||
+    (state.changes ?? []).some(item => item.targetId === eventId && item.type !== 'profile.set');
+}
+
+function hasSeedAnchors(state, eventId) {
+  const expected = legacyDemoAnchors.filter(anchor => anchor.eventId === eventId);
+  const actual = (state.anchors ?? []).filter(anchor => anchor.eventId === eventId);
+  return actual.length === expected.length && expected.every(seed => {
+    const anchor = actual.find(item => item.id === seed.id);
+    return anchor && matchesSeedFields(anchor, seed, anchorSampleFields);
+  });
+}
+
+function canMigrateDemoEvent(state, seed) {
+  const event = (state.events ?? []).find(item => item.id === seed.id);
+  if (!event || event.version !== 0 || !matchesSeedFields(event, seed, eventSampleFields)) return false;
+  if ((state.recollections ?? []).some(item => item.eventId === seed.id) || hasMaterialEventHistory(state, seed.id)) return false;
+  if ((state.worlds ?? []).some(item => item.eventId === seed.id) ||
+      (state.sceneJobs ?? []).some(item => item.eventId === seed.id)) return false;
+  if ((state.events ?? []).some(item => item.id !== seed.id && item.sourceIds?.some(id => seed.sourceIds.includes(id)))) return false;
+
+  const sourceSeeds = legacyDemoMedia.filter(item => seed.sourceIds.includes(item.id));
+  if (sourceSeeds.length !== seed.sourceIds.length || !sourceSeeds.every(mediaSeed => {
+    const item = (state.media ?? []).find(entry => entry.id === mediaSeed.id);
+    return item && item.provenance === 'imagined' && !item.revoked && matchesSeedFields(item, mediaSeed, mediaSampleFields);
+  })) return false;
+  return hasSeedAnchors(state, seed.id);
 }
 
 export function migrateDemoSample(state, storedTitle = state.title) {
@@ -96,63 +120,41 @@ export function migrateDemoSample(state, storedTitle = state.title) {
   const anchors = state.anchors ?? [];
   const hasLegacySample = legacyDemoEvents.some(seed => {
     const event = events.find(item => item.id === seed.id);
-    return event && hasLegacyFields(event, seed, eventSampleFields);
+    return event && eventRecognitionFields.some(field => Object.hasOwn(event, field) &&
+      digest(event[field]) === digest(seed[field]));
   }) || legacyDemoMedia.some(seed => {
     const item = media.find(entry => entry.id === seed.id);
-    return item?.provenance === 'imagined' && !item.revoked &&
-      (hasLegacyFields(item, seed, mediaCaptionFields) || (item.demoFile === seed.demoFile && item.hash === seed.hash));
+    return item?.provenance === 'imagined' && !item.revoked && matchesSeedFields(item, seed, mediaSampleFields);
   }) || legacyDemoAnchors.some(seed => {
     const anchor = anchors.find(item => item.id === seed.id);
-    return anchor && anchor.title === seed.title;
+    return anchor && matchesSeedFields(anchor, seed, anchorSampleFields);
   });
   if (!hasLegacySample) return false;
 
-  let contentChanged = false;
-  for (let index = 0; index < legacyDemoEvents.length; index++) {
-    const legacy = legacyDemoEvents[index];
+  const migrated = legacyDemoEvents.filter(seed => canMigrateDemoEvent(state, seed));
+  for (const legacy of migrated) {
     const event = events.find(item => item.id === legacy.id);
-    const replacement = demoEvents[index];
-    if (event && replaceLegacyFields(event, legacy, replacement, eventSampleFields)) {
-      event.version = (event.version ?? 0) + 1;
-      contentChanged = true;
+    const replacement = demoEvents.find(item => item.id === legacy.id);
+    for (const field of eventSampleFields) event[field] = structuredClone(replacement[field]);
+    event.version += 1;
+
+    for (const mediaSeed of legacyDemoMedia.filter(item => legacy.sourceIds.includes(item.id))) {
+      const item = media.find(entry => entry.id === mediaSeed.id);
+      const next = demoMedia.find(entry => entry.id === mediaSeed.id);
+      item.caption = next.caption;
+      item.demoFile = next.demoFile;
+      item.hash = digest(next.demoFile);
     }
-  }
-  for (let index = 0; index < legacyDemoMedia.length; index++) {
-    const legacy = legacyDemoMedia[index];
-    const item = media.find(entry => entry.id === legacy.id);
-    const replacement = demoMedia[index];
-    if (item?.provenance === 'imagined' && !item.revoked) {
-      if (replaceLegacyFields(item, legacy, replacement, mediaCaptionFields)) contentChanged = true;
-      if (item.demoFile === legacy.demoFile && item.hash === legacy.hash) {
-        if (item.demoFile !== replacement.demoFile) {
-          item.demoFile = replacement.demoFile;
-          contentChanged = true;
-        }
-        const hash = digest(replacement.demoFile);
-        if (item.hash !== hash) {
-          item.hash = hash;
-          contentChanged = true;
-        }
-      }
-    }
-  }
-  for (const legacy of legacyDemoAnchors) {
-    const anchor = anchors.find(item => item.id === legacy.id);
-    const replacement = demoAnchors.find(item => item.id === legacy.id);
-    if (anchor && anchor.title === legacy.title && anchor.title !== replacement.title) {
-      anchor.title = replacement.title;
-      contentChanged = true;
+    for (const anchorSeed of legacyDemoAnchors.filter(item => item.eventId === legacy.id)) {
+      anchors.find(item => item.id === anchorSeed.id).title = demoAnchors.find(item => item.id === anchorSeed.id).title;
     }
   }
 
-  const projectTitle = state.title === legacyDemoTitle && storedTitle !== legacyDemoTitle
-    ? storedTitle : state.title === legacyDemoTitle ? 'Mont Tremblant' : state.title;
-  if (state.title !== projectTitle) {
-    state.title = projectTitle;
-    contentChanged = true;
-  }
   state.demoSampleVersion = DEMO_SAMPLE_VERSION;
-  if (contentChanged) {
+  if (migrated.length) {
+    if (state.title === legacyDemoTitle) {
+      state.title = storedTitle === legacyDemoTitle ? 'Mont Tremblant' : storedTitle;
+    }
     state.previews = {};
     appendChange(state, 'Updated Mont Tremblant demo sample', null);
     state.seq += 1;

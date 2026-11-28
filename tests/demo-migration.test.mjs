@@ -6,7 +6,7 @@ import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { createStore } from '../apps/api/store.mjs';
-import { createMemory, digest, eventDependencies } from '../packages/runtime/memory.mjs';
+import { applyCommand, createMemory, digest, eventDependencies } from '../packages/runtime/memory.mjs';
 
 function legacyDemo() {
   const state = createMemory('The Dolomites', true);
@@ -46,16 +46,18 @@ test('fresh demo seed uses Mont Tremblant and hashes the supplied filenames', ()
   assert.ok(state.media.every(item => item.hash === digest(item.demoFile)));
 });
 
-test('startup migrates only the legacy demo sample and is idempotent', async () => {
+test('startup migrates untouched seeded events while preserving personalized history', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'everwhere-demo-migration-'));
   let store;
   try {
     store = createStore(dir);
     const actor = randomUUID();
     const demo = store.create(actor, 'Mont Tremblant', true);
+    const allUntouched = store.create(actor, 'The Dolomites', true);
     const nonDemo = store.create(actor, 'The Dolomites', false);
     const customDemo = store.create(actor, 'My Custom Demo', true);
     const emptyDemo = store.create(actor, 'The Dolomites', true);
+    const protectedMediaDemo = store.create(actor, 'The Dolomites', true);
     store.close();
     store = null;
 
@@ -64,29 +66,39 @@ test('startup migrates only the legacy demo sample and is idempotent', async () 
     state.seq = 12;
     state.events[0].title = 'My lakeside correction';
     state.events[0].placeLabel = 'My corrected place';
+    state.events[0].version = 1;
     state.events[0].sourceIds.push('m-custom');
     state.events.push({ id: 'e-custom', title: 'A personal memory', sourceIds: [], version: 0 });
-    state.media[0].caption = 'My corrected caption';
-    state.media[1].provenance = 'original';
-    state.media[2].revoked = true;
-    state.media[3].demoFile = 'my-custom-trail.webp';
-    state.media[3].hash = 'custom-trail-hash';
-    const protectedOriginal = structuredClone(state.media[1]);
-    const protectedRevoked = structuredClone(state.media[2]);
-    const customDemoFileHash = state.media[3].hash;
     const customMedia = { id: 'm-custom', mime: 'image/webp', caption: 'Private photo', capturedAt: null, provenance: 'original', demoFile: 'private.webp', hash: 'private-hash' };
     state.media.push(customMedia);
     const customAnchor = { id: 'a-custom', eventId: 'e-lake', sourceIds: ['m-custom'], title: 'My waypoint', position: [2, 1, 0] };
     state.anchors.push(customAnchor);
     state.recollections.push({ id: 'r-custom', eventId: 'e-lake', text: 'My own recollection' });
     state.previews = { old: { kind: 'film', eventId: 'e-lake' } };
+    state.visualProfile = 'vivid';
+    state.history = [
+      { revision: 6, label: 'Corrected Lago di Braies', eventId: 'e-lake', at: '2025-01-01T00:00:00.000Z' },
+      { revision: 5, label: 'Applied vivid grade', eventId: 'e-trail', at: '2025-01-01T00:00:00.000Z' }
+    ];
+    state.changes = [
+      { revision: 6, type: 'event.correct', targetId: 'e-lake', before: { title: 'Lago di Braies', placeLabel: 'South Tyrol, Italy' } },
+      { revision: 5, type: 'profile.set', targetId: 'e-trail', profile: 'natural' }
+    ];
     state.jobs = [{
-      id: 'job-custom', eventId: 'e-lake', lens: 'all', status: 'ready', approved: true,
+      id: 'job-personal', eventId: 'e-lake', lens: 'all', status: 'ready', approved: true,
       inputHash: digest(eventDependencies(state, 'e-lake', 'all'))
+    }, {
+      id: 'job-seed', eventId: 'e-cabin', lens: 'all', status: 'ready', approved: true,
+      inputHash: digest(eventDependencies(state, 'e-cabin', 'all'))
     }];
+    const personalizedEvent = structuredClone(state.events[0]);
+    const personalizedAnchors = structuredClone(state.anchors.filter(anchor => anchor.eventId === 'e-lake'));
+    const originalChanges = structuredClone(state.changes);
+    const originalHistory = structuredClone(state.history);
     const beforeRevision = state.revision;
     const beforeSeq = state.seq;
 
+    const allUntouchedState = legacyDemo();
     const nonDemoState = legacyDemo();
     nonDemoState.demo = false;
     const customDemoState = createMemory('My Custom Demo', true);
@@ -100,12 +112,26 @@ test('startup migrates only the legacy demo sample and is idempotent', async () 
     emptyDemoState.media = [];
     emptyDemoState.anchors = [];
     emptyDemoState.session = { eventId: null, anchorId: null, view: 'explore', lens: 'all' };
+    const protectedMediaState = legacyDemo();
+    protectedMediaState.revision = 3;
+    protectedMediaState.seq = 4;
+    protectedMediaState.media[0].provenance = 'original';
+    protectedMediaState.media[2].revoked = true;
+    protectedMediaState.media[3].demoFile = 'my-custom-trail.webp';
+    protectedMediaState.media[3].hash = 'custom-trail-hash';
+    const protectedEvents = structuredClone(protectedMediaState.events);
+    const protectedMedia = structuredClone(protectedMediaState.media);
+    const protectedAnchors = structuredClone(protectedMediaState.anchors);
+    const protectedRevision = protectedMediaState.revision;
+    const protectedSeq = protectedMediaState.seq;
     const db = new DatabaseSync(join(dir, 'everwhere.sqlite'));
     const update = db.prepare('UPDATE projects SET title = ?, state = ? WHERE id = ? AND actor = ?');
     update.run('The Dolomites', JSON.stringify(state), demo.id, actor);
+    update.run('The Dolomites', JSON.stringify(allUntouchedState), allUntouched.id, actor);
     update.run('The Dolomites', JSON.stringify(nonDemoState), nonDemo.id, actor);
     update.run('My Custom Demo', JSON.stringify(customDemoState), customDemo.id, actor);
     update.run('The Dolomites', JSON.stringify(emptyDemoState), emptyDemo.id, actor);
+    update.run('The Dolomites', JSON.stringify(protectedMediaState), protectedMediaDemo.id, actor);
     db.close();
 
     store = createStore(dir);
@@ -114,26 +140,39 @@ test('startup migrates only the legacy demo sample and is idempotent', async () 
     assert.equal(migrated.demoSampleVersion, 1);
     assert.equal(migrated.revision, beforeRevision + 1);
     assert.equal(migrated.seq, beforeSeq + 1);
-    assert.equal(migrated.events.find(event => event.id === 'e-lake').title, 'My lakeside correction');
-    assert.equal(migrated.events.find(event => event.id === 'e-lake').placeLabel, 'My corrected place');
-    assert.match(migrated.events.find(event => event.id === 'e-lake').startAt, /^2025-01-18/);
-    assert.ok(migrated.events.find(event => event.id === 'e-lake').sourceIds.includes('m-custom'));
+    assert.deepEqual(migrated.events.find(event => event.id === 'e-lake'), personalizedEvent);
     assert.equal(migrated.events.find(event => event.id === 'e-custom').title, 'A personal memory');
-    assert.equal(migrated.media.find(item => item.id === 'm-lake').caption, 'My corrected caption');
-    assert.equal(migrated.media.find(item => item.id === 'm-lake').demoFile, 'tremblant-village.webp');
-    assert.equal(migrated.media.find(item => item.id === 'm-lake').hash, digest('tremblant-village.webp'));
-    assert.deepEqual(migrated.media.find(item => item.id === 'm-boats'), protectedOriginal);
-    assert.deepEqual(migrated.media.find(item => item.id === 'm-cabin'), protectedRevoked);
-    assert.equal(migrated.media.find(item => item.id === 'm-trail').demoFile, 'my-custom-trail.webp');
-    assert.equal(migrated.media.find(item => item.id === 'm-trail').hash, customDemoFileHash);
+    assert.equal(migrated.events.find(event => event.id === 'e-cabin').title, 'Après-ski in the village');
+    assert.equal(migrated.events.find(event => event.id === 'e-trail').title, 'First tracks at Tremblant');
+    assert.equal(migrated.events.find(event => event.id === 'e-trail').version, 1);
+    assert.deepEqual(migrated.anchors.filter(anchor => anchor.eventId === 'e-lake'), personalizedAnchors);
+    assert.equal(migrated.anchors.find(anchor => anchor.id === 'a-cabin').title, 'Après-ski');
+    assert.equal(migrated.anchors.find(anchor => anchor.id === 'a-trail').title, 'First tracks');
+    assert.equal(migrated.media.find(item => item.id === 'm-lake').demoFile, 'lake.webp');
+    assert.equal(migrated.media.find(item => item.id === 'm-custom').demoFile, 'private.webp');
+    assert.equal(migrated.media.find(item => item.id === 'm-cabin').demoFile, 'tremblant-apres.webp');
+    assert.equal(migrated.media.find(item => item.id === 'm-trail').demoFile, 'tremblant-ski.webp');
+    assert.equal(migrated.media.find(item => item.id === 'm-trail').hash, digest('tremblant-ski.webp'));
     assert.deepEqual(migrated.media.find(item => item.id === 'm-custom'), customMedia);
-    assert.equal(migrated.anchors.find(anchor => anchor.id === 'a-lake').title, 'Saint-Bernard village');
-    assert.deepEqual(migrated.anchors.find(anchor => anchor.id === 'a-custom'), customAnchor);
     assert.deepEqual(migrated.recollections, [{ id: 'r-custom', eventId: 'e-lake', text: 'My own recollection' }]);
     assert.deepEqual(migrated.previews, {});
-    assert.equal(migrated.jobs[0].status, 'stale');
-    assert.equal(migrated.jobs[0].approved, false);
+    assert.equal(migrated.jobs.find(job => job.id === 'job-personal').status, 'ready');
+    assert.equal(migrated.jobs.find(job => job.id === 'job-seed').status, 'stale');
+    assert.equal(migrated.jobs.find(job => job.id === 'job-seed').approved, false);
+    assert.deepEqual(migrated.changes, originalChanges);
+    assert.ok(originalHistory.every(entry => migrated.history.some(item => item.revision === entry.revision && item.eventId === entry.eventId)));
     assert.equal(store.list(actor).find(project => project.id === demo.id).title, migrated.title);
+
+    const allMigrated = store.read(actor, allUntouched.id);
+    assert.equal(allMigrated.title, 'Mont Tremblant');
+    assert.deepEqual(allMigrated.events.map(event => event.title), [
+      'Place Saint-Bernard village', 'Après-ski in the village', 'First tracks at Tremblant'
+    ]);
+    assert.deepEqual(allMigrated.media.map(item => item.demoFile), [
+      'tremblant-village.webp', 'tremblant-gondola.webp', 'tremblant-apres.webp', 'tremblant-ski.webp'
+    ]);
+    assert.equal(allMigrated.revision, 1);
+    assert.equal(allMigrated.seq, 1);
 
     const preservedNonDemo = store.read(actor, nonDemo.id);
     assert.deepEqual(preservedNonDemo, nonDemoState);
@@ -142,10 +181,26 @@ test('startup migrates only the legacy demo sample and is idempotent', async () 
     assert.equal(store.list(actor).find(project => project.id === customDemo.id).title, 'My Custom Demo');
     assert.deepEqual(store.read(actor, emptyDemo.id), emptyDemoState);
     assert.equal(store.list(actor).find(project => project.id === emptyDemo.id).title, 'The Dolomites');
+    const preservedMediaDemo = store.read(actor, protectedMediaDemo.id);
+    assert.equal(preservedMediaDemo.demoSampleVersion, 1);
+    assert.equal(preservedMediaDemo.title, 'The Dolomites');
+    assert.equal(preservedMediaDemo.revision, protectedRevision);
+    assert.equal(preservedMediaDemo.seq, protectedSeq);
+    assert.deepEqual(preservedMediaDemo.events, protectedEvents);
+    assert.deepEqual(preservedMediaDemo.media, protectedMedia);
+    assert.deepEqual(preservedMediaDemo.anchors, protectedAnchors);
+
     const migratedCopy = structuredClone(migrated);
     store.close();
     store = createStore(dir);
     assert.deepEqual(store.read(actor, demo.id), migratedCopy);
+
+    const undoState = store.read(actor, demo.id);
+    assert.equal(undoState.changes[0].targetId, 'e-lake');
+    applyCommand(undoState, { type: 'undo', targetId: 'e-lake', payload: { revisionToUndo: 6 } }, 'owner');
+    assert.equal(undoState.events.find(event => event.id === 'e-lake').title, 'Lago di Braies');
+    assert.equal(undoState.events.find(event => event.id === 'e-lake').placeLabel, 'South Tyrol, Italy');
+    assert.equal(undoState.changes.some(change => change.targetId === 'e-lake'), false);
   } finally {
     store?.close();
     await rm(dir, { recursive: true, force: true });
