@@ -1,0 +1,273 @@
+[
+  {
+    "key": "tremblant",
+    "title": "Winter in Mont-Tremblant",
+    "placeLabel": "Mont-Tremblant, Quebec",
+    "lat": 46.2136506,
+    "lng": -74.5852327,
+    "file": "/destinations/tremblant.jpg",
+    "attribution": {
+      "title": "Street in Mont Tremblant",
+      "creator": "Artur Staszewski",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Street_in_Mont_Tremblant_(6873305022).jpg",
+      "license": "CC BY-SA 2.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/2.0/"
+    },
+    "walkthrough": true
+  },
+  {
+    "key": "lake-louise",
+    "title": "Morning at Lake Louise",
+    "placeLabel": "Lake Louise, Banff National Park",
+    "lat": 51.417283,
+    "lng": -116.223298,
+    "file": "/destinations/lake-louise.jpg",
+    "attribution": {
+      "title": "Banff National Park (AB, Canada), Lake Louise -- 2022 -- 2197.jpg",
+      "creator": "Dietmar Rabich",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Banff_National_Park_(AB,_Canada),_Lake_Louise_--_2022_--_2197.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    "panorama": {
+      "panoId": "uOlKzTceTcWknvp2Ym33cw",
+      "heading": 157.22
+    },
+    "walkthrough": true
+  },
+  {
+    "key": "banff-springs",
+    "title": "A soak above Banff",
+    "placeLabel": "Upper Hot Springs, Banff",
+    "lat": 51.1508001,
+    "lng": -115.5604903,
+    "file": "/destinations/banff-springs.jpg",
+    "attribution": {
+      "title": "Banff Upper Hot Springs.JPG",
+      "creator": "Vigorous action",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Banff_Upper_Hot_Springs.JPG",
+      "license": "CC BY-SA 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0"
+    },
+    "panorama": {
+      "panoId": "xr0AEXVHRo1gCxVjexgX7A",
+      "heading": 292.59
+    },
+    "walkthrough": true
+  },
+  {
+    "key": "cave-basin",
+    "title": "Beneath the mountain",
+    "placeLabel": "Cave and Basin, Banff",
+    "lat": 51.169536,
+    "lng": -115.59149,
+    "file": "/destinations/cave-basin.jpg",
+    "attribution": {
+      "title": "Cave and Basin National Historic Site.jpg",
+      "creator": "Sovernigo",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cave_and_Basin_National_Historic_Site.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    "panorama": {
+      "panoId": "XXVa2fHwRL-h1quZkrJP5g",
+      "heading": 222.65
+    },
+    "walkthrough": true
+  },
+  {
+    "key": "grand-canyon",
+    "title": "Sunset on the South Rim",
+    "placeLabel": "Grand Canyon, Arizona",
+    "lat": 36.0668873940892,
+    "lng": -112.13612262912044,
+    "file": "/destinations/grand-canyon.jpg",
+    "attribution": {
+      "title": "Grand Canyon South Rim at Sunset.jpg",
+      "creator": "Mgimelfarb",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Grand_Canyon_South_Rim_at_Sunset.jpg",
+      "license": "CC0",
+      "licenseUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en"
+    },
+    "walkthrough": true,
+    "panorama": {
+      "panoId": "QA8lTVP30K21DyUQ3QcMvQ",
+      "heading": 35.75
+    }
+  },
+  {
+    "key": "bright-angel",
+    "title": "A trail into the canyon",
+    "placeLabel": "Bright Angel Trail, Grand Canyon",
+    "lat": 36.06509566095605,
+    "lng": -112.13710722432673,
+    "file": "/destinations/bright-angel.jpg",
+    "attribution": {
+      "title": "Bright Angel Trailhead.jpg",
+      "creator": "Mrmcdonnell",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Bright_Angel_Trailhead.jpg",
+      "license": "Public domain",
+      "licenseUrl": "https://commons.wikimedia.org/wiki/File:Bright_Angel_Trailhead.jpg#Licensing"
+    },
+    "walkthrough": true,
+    "panorama": {
+      "panoId": "Fa-wHCWazJG6bn7ZjISQCA",
+      "heading": 41.91
+    }
+  },
+  {
+    "key": "athabasca-falls",
+    "title": "The roar of Athabasca",
+    "placeLabel": "Athabasca Falls, Jasper",
+    "lat": 52.664565,
+    "lng": -117.884038,
+    "file": "/destinations/athabasca-falls.jpg",
+    "attribution": {
+      "title": "Free falling Athabasca Falls.jpg",
+      "creator": "Migueldalugdugan",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Free_falling_Athabasca_Falls.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    "panorama": {
+      "panoId": "dbQOaoSYBGlxCMchvYYYtw",
+      "heading": 92.75
+    },
+    "walkthrough": true
+  },
+  {
+    "key": "yoho",
+    "title": "Under Takakkaw Falls",
+    "placeLabel": "Takakkaw Falls, Yoho National Park",
+    "lat": 51.499275905346146,
+    "lng": -116.4844491757073,
+    "file": "/destinations/yoho.jpg",
+    "attribution": {
+      "title": "Takakkaw Falls, Yoho National Park, British Columbia, 2025-07-11 07.jpg",
+      "creator": "Chris Woodrich",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Takakkaw_Falls,_Yoho_National_Park,_British_Columbia,_2025-07-11_07.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    "walkthrough": true,
+    "panorama": {
+      "panoId": "XGkOt1Ejn-ZVeinLRigaiw",
+      "heading": 93.7
+    }
+  },
+  {
+    "key": "gros-morne",
+    "title": "Between the fjord walls",
+    "placeLabel": "Western Brook Pond, Gros Morne",
+    "lat": 49.7809,
+    "lng": -57.84185,
+    "file": "/destinations/gros-morne.jpg",
+    "attribution": {
+      "title": "Gros Morne Western Brook Pond.jpg",
+      "creator": "Jcmurphy at English Wikipedia",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Gros_Morne_Western_Brook_Pond.jpg",
+      "license": "Public domain",
+      "licenseUrl": "https://commons.wikimedia.org/wiki/File:Gros_Morne_Western_Brook_Pond.jpg#Licensing"
+    },
+    "panorama": {
+      "panoId": "mfotJkmAYvP2FdoNfhUxrg",
+      "heading": 0
+    },
+    "walkthrough": true
+  },
+  {
+    "key": "cape-spear",
+    "title": "Where Canada meets the Atlantic",
+    "placeLabel": "Cape Spear, Newfoundland",
+    "lat": 47.52360860282496,
+    "lng": -52.62043028497285,
+    "file": "/destinations/cape-spear.jpg",
+    "attribution": {
+      "title": "Cape Spear Lighthouse, NFLD.jpg",
+      "creator": "Rosanne Fortini-Burrows",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cape_Spear_Lighthouse,_NFLD.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    "walkthrough": true,
+    "panorama": {
+      "panoId": "aKOxpsDwuux5nP9TKfoXGA",
+      "heading": 75
+    }
+  },
+  {
+    "key": "rideau-canal",
+    "title": "Skating through Ottawa",
+    "placeLabel": "Rideau Canal, Ottawa",
+    "lat": 45.423590299307975,
+    "lng": -75.69193373044652,
+    "file": "/destinations/rideau-canal.jpg",
+    "attribution": {
+      "title": "Rideaucanal.jpg",
+      "creator": "Earl Andrew",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rideaucanal.jpg",
+      "license": "Public domain",
+      "licenseUrl": "https://commons.wikimedia.org/wiki/File:Rideaucanal.jpg"
+    },
+    "walkthrough": true,
+    "panorama": {
+      "panoId": "htOE2HEYj-qLJyD-_gYszg",
+      "heading": 291.53
+    }
+  },
+  {
+    "key": "point-pelee",
+    "title": "A quiet day at Point Pelee",
+    "placeLabel": "Lake Pond, Point Pelee National Park",
+    "lat": 41.96559483098513,
+    "lng": -82.52107665167858,
+    "file": "/destinations/point-pelee.jpg",
+    "attribution": {
+      "title": "Point Pelee marsh boardwalk in the summer.jpg",
+      "creator": "owenchristopher",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Point_Pelee_marsh_boardwalk_in_the_summer.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    "walkthrough": true,
+    "panorama": {
+      "panoId": "C7yPA6R7fnUMOBfPTMcU6Q",
+      "heading": 150
+    }
+  },
+  {
+    "key": "japan",
+    "title": "Lanterns in Kyoto",
+    "placeLabel": "Hanamikoji Street, Gion, Kyoto, Japan",
+    "lat": 35.001993,
+    "lng": 135.774714,
+    "file": "/destinations/japan.jpg",
+    "attribution": {
+      "title": "Night in Gion, Kyoto (Hanamikoji St.) 20260922a.jpg",
+      "creator": "掬茶",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Night_in_Gion,_Kyoto_(Hanamikoji_St.)_20260922a.jpg",
+      "license": "CC BY-SA 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0"
+    },
+    "walkthrough": true,
+    "panorama": {
+      "panoId": "V8TPpxh1BsoXxIq1WmfP4g",
+      "heading": 0
+    }
+  },
+  {
+    "key": "ampm",
+    "title": "AMPM night out",
+    "placeLabel": "AMPM exterior, 1566 Queen Street West, Toronto",
+    "lat": 43.63985853650833,
+    "lng": -79.44047064475552,
+    "file": "/destinations/ampm.jpg",
+    "imagined": true,
+    "walkthrough": true,
+    "panorama": {
+      "panoId": "jyMxTV4KOsA3u-VeLwhBfQ",
+      "heading": 6
+    },
+    "sourceUrl": "https://www.ampmtoronto.com/pages/ampm"
+  }
+]

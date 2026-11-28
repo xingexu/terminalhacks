@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { AudioLines, Camera, Check, FolderOpen, Image, MapPin, Mic, Square, Trash2, Upload, X } from 'lucide-react';
-import { api, displayDate, sourceURL, type Observation, type Snapshot } from './model';
+import { AudioLines, Camera, Check, CheckCircle2, FolderOpen, Image, LoaderCircle, MapPin, Mic, RefreshCw, Square, Trash2, Upload, Video, X } from 'lucide-react';
+import { api, displayDate, sourceURL, type Command, type Observation, type Proposal, type Snapshot, type Source } from './model';
 import { CameraPanel, type CameraViewer } from './camera-action';
+import './capture-library.css';
 
 type CaptureProps = {
   state: Snapshot; base: string; items: Observation[];
@@ -180,16 +181,13 @@ export function Capture({ state, base, items, visible, cameraViewer = null, came
     }
   }
   return <div className="capture-content" ref={content}>
-    <div className="capture-info"><Camera size={23} /><p>Choose photos, clips, or a voice note. Review each source before it becomes part of a memory.</p></div>
-    <form className="form-stack" onSubmit={e => { e.preventDefault(); void findPlace(); }}>
-      <label>Where in Mont-Tremblant?<input maxLength={500} value={place} disabled={finding} aria-describedby="place-hint"
-        onChange={e => { setPlace(e.target.value); setPlaceError(''); }} placeholder="Describe the place in your own words" /></label>
-      <small className="muted" id="place-hint">Matches your description to a reviewed route stop. Photos are not analysed and still need review before linking.</small>
-      <div className="button-row"><button className="btn compact" type="submit" disabled={!place.trim() || finding}><MapPin size={15} /> {finding ? 'Finding…' : 'Find this place'}</button></div>
-      {placeError && <p className="form-error" role="alert">{placeError}</p>}
-    </form>
+    <div className="capture-voice-guide"><AudioLines size={23} /><div><strong>Start with a memory. Just ask VoiceOS.</strong>
+      <p>“Create a memory of Mont-Tremblant and upload the photos from my connected folder.”</p>
+      <small>Use your VoiceOS shortcut to speak. Review the photos before adding them to your memory.</small></div></div>
     <label className="check-row"><input type="checkbox" checked={consent} onChange={e => setConsent(e.target.checked)} disabled={busy} />
       <span>I have permission to keep these sources in this private project.</span></label>
+    <LocalFolderPanel key={base} state={state} inbox={items} base={base} visible={visible} consent={consent} busy={busy} setBusy={setQueued} reload={reload} onComplete={onNavigated} />
+    <details className="capture-other-inputs"><summary>Upload files or record a voice note</summary>
     <div className="capture-inputs">
       <div className="capture-choice"><Image size={20} /><strong>Photos &amp; clips</strong>
         <div className="button-row"><label className={'btn compact file-btn' + (busy ? ' disabled' : '')}><Upload size={15} /> Select files
@@ -225,7 +223,17 @@ export function Capture({ state, base, items, visible, cameraViewer = null, came
             <button className="icon-btn" aria-label="Clear recording" onClick={() => setNote(null)}><X size={16} /></button></div></div>}
       </div>
     </div>
+    </details>
     <CameraPanel base={base} viewer={cameraViewer} notice={cameraNotice} action={state.session.cameraAction} consent={consent} visible={visible} busy={busy} uploadFrame={uploadFrame} />
+    <details className="capture-other-inputs"><summary>Find a place in this memory</summary>
+    <form className="form-stack" onSubmit={e => { e.preventDefault(); void findPlace(); }}>
+      <label>Which place do you remember?<input maxLength={500} value={place} disabled={finding} aria-describedby="place-hint"
+        onChange={e => { setPlace(e.target.value); setPlaceError(''); }} placeholder="Describe the place in your own words" /></label>
+      <small className="muted" id="place-hint">Matches your description to a reviewed route stop. Photos are not analysed and still need review before linking.</small>
+      <div className="button-row"><button className="btn compact" type="submit" disabled={!place.trim() || finding}><MapPin size={15} /> {finding ? 'Finding…' : 'Find this place'}</button></div>
+      {placeError && <p className="form-error" role="alert">{placeError}</p>}
+    </form>
+    </details>
     {progress && <p className="muted" role="status">{progress}</p>}
     {error && <p className="form-error" role="alert">{error}</p>}
     {!!failures.length && <ul className="form-error">{failures.map((item, i) => <li key={i}>{item}</li>)}</ul>}
@@ -238,6 +246,184 @@ export function Capture({ state, base, items, visible, cameraViewer = null, came
     {!items.length && <p className="empty-inbox">New photos, videos, and voice notes will appear here.</p>}
     {items.map(item => <InboxItem key={item.id} item={item} state={state} base={base} refresh={reload} preview={preview} captureBusy={busy} />)}
   </div>;
+}
+
+type LocalFile = { id: string; name: string; mime: string; size: number };
+type LocalLibrary = { connected: boolean; name: string | null; items: LocalFile[]; count: number; importLimit?: number; message?: string };
+type LocalImport = { status: 'completed' | 'partial' | 'failed'; eventId: string; uploadedCount: number; duplicateCount: number;
+  updatedAt?: string; linkedCount?: number;
+  items: { localId: string; name: string; media: Source; observationId: string | null; duplicate: boolean; linked?: boolean }[];
+  failures: { localId: string; name: string; message: string }[] };
+
+function LocalFolderPanel({ state, inbox, base, visible, consent, busy, setBusy, reload, onComplete }: {
+  state: Snapshot; inbox: Observation[]; base: string; visible: boolean; consent: boolean; busy: boolean;
+  setBusy: (busy: boolean) => void; reload: () => Promise<void>; onComplete: (message: string) => void;
+}) {
+  const [library, setLibrary] = useState<LocalLibrary | null>(null);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [stage, setStage] = useState<'idle' | 'uploading' | 'linking'>('idle');
+  const [error, setError] = useState('');
+  const [browserResult, setResult] = useState<LocalImport | null>(null);
+  const [linkMessage, setLinkMessage] = useState('');
+  const alive = useRef(true);
+  const loadVersion = useRef(0);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+
+  async function loadLibrary() {
+    const version = ++loadVersion.current;
+    setLoading(true);
+    setError('');
+    try {
+      const value = await api<LocalLibrary>(base + '/local-library');
+      if (!alive.current || version !== loadVersion.current) return;
+      setLibrary(value);
+      setSelected(value.items.slice(0, value.importLimit || 12).map(item => item.id));
+    } catch (err) {
+      if (alive.current && version === loadVersion.current) setError((err as Error).message);
+    } finally {
+      if (alive.current && version === loadVersion.current) setLoading(false);
+    }
+  }
+  useEffect(() => { if (visible) void loadLibrary(); }, [visible, base]);
+
+  const activeMemory = state.events.find(event => event.id === state.session.eventId);
+  // This receipt is published for both browser and native VoiceOS imports. The
+  // snapshot/inbox below remain authoritative for each source's current state.
+  const remoteResult = (state.capture as Snapshot['capture'] & { localImport?: LocalImport | null }).localImport;
+  const result = remoteResult?.eventId === activeMemory?.id ? remoteResult :
+    browserResult?.eventId === activeMemory?.id ? browserResult : null;
+  const targetMemory = state.events.find(event => event.id === result?.eventId);
+  const importedSources = result?.items.flatMap(item => {
+    const observation = inbox.find(entry => entry.media?.id === item.media.id);
+    const source = state.media.find(source => source.id === item.media.id) ?? observation?.media;
+    // A discarded or withdrawn file must not remain actionable in an old receipt.
+    return source ? [{ ...item, media: source, observationId: observation?.id ?? null }] : [];
+  }).filter((item, index, all) => all.findIndex(other => other.media.id === item.media.id) === index) ?? [];
+  const unlinked = importedSources.filter(item => !targetMemory?.sourceIds.includes(item.media.id));
+  const linkedCount = importedSources.length - unlinked.length;
+  useEffect(() => { setLinkMessage(''); setError(''); }, [activeMemory?.id]);
+  const limit = library?.importLimit || 12;
+  const allSelected = Boolean(library?.items.length && selected.length === Math.min(library.items.length, limit));
+  const toggle = (id: string) => setSelected(current => current.includes(id) ? current.filter(item => item !== id) :
+    current.length < limit ? [...current, id] : current);
+
+  async function uploadSelected() {
+    if (!consent || !selected.length || !activeMemory) return;
+    setBusy(true);
+    setStage('uploading');
+    setError('');
+    setLinkMessage('');
+    try {
+      const completed = await api<LocalImport>(base + '/local-library/import', { ids: selected, eventId: activeMemory.id, consent: true });
+      if (alive.current) {
+        setResult(completed);
+        setSelected(completed.failures.map(item => item.localId));
+      }
+      await reload();
+    } catch (err) { if (alive.current) setError((err as Error).message); }
+    finally { if (alive.current) { setStage('idle'); setBusy(false); } }
+  }
+
+  async function addReviewedPhotos() {
+    if (!result || !consent || !unlinked.length) return;
+    const toLink = [...unlinked];
+    setBusy(true);
+    setStage('linking');
+    setError('');
+    let added = 0;
+    try {
+      for (const item of toLink) {
+        // The user reviews the thumbnails below and explicitly confirms the
+        // destination. Each exact link still receives a fresh revision-bound
+        // server preview and commit, including previously imported duplicates.
+        const latest = await api<Snapshot>(base + '/snapshot');
+        const destination = latest.events.find(event => event.id === result.eventId);
+        if (!destination) throw new Error('This memory is no longer available. Select another memory.');
+        if (destination.sourceIds.includes(item.media.id)) continue;
+        const reviewedSource = latest.media.some(source => source.id === item.media.id);
+        const relation = item.media.attribution ? 'reference' : 'depicts';
+        const command: Command = { type: 'event.media.link', targetId: result.eventId,
+          expectedRevision: latest.revision, payload: { mediaId: item.media.id, relation } };
+        const proposal = item.observationId && !reviewedSource ?
+          await api<Proposal>(base + '/capture/observations/' + item.observationId + '/preview',
+            { eventId: result.eventId, expectedRevision: latest.revision, relation }) :
+          await api<Proposal>(base + '/previews', command);
+        await api(base + '/commands', { ...(proposal.command || command), previewToken: proposal.previewToken, requestId: crypto.randomUUID() });
+        added += 1;
+        if (alive.current) setLinkMessage(`${added} of ${toLink.length} added to ${destination.title}.`);
+      }
+      if (alive.current) setLinkMessage(`Photos added to ${targetMemory?.title || 'your memory'}. You can now return to Explore.`);
+    } catch (err) {
+      if (alive.current) setError(`${added ? `${added} added. ` : ''}${(err as Error).message} The remaining photos are ready to review.`);
+    } finally {
+      await reload().catch(() => {});
+      if (alive.current) { setStage('idle'); setBusy(false); }
+    }
+  }
+
+  async function openMemory() {
+    if (!result || !targetMemory) return;
+    setBusy(true);
+    setError('');
+    try {
+      await api(base + '/session', { eventId: result.eventId, view: 'explore' });
+      await reload();
+      onComplete('Your photos are ready in ' + targetMemory.title + '.');
+    } catch (err) { if (alive.current) setError((err as Error).message); }
+    finally { if (alive.current) setBusy(false); }
+  }
+
+  return <section className="capture-local-library" aria-label="Connected photo library" aria-busy={loading || stage !== 'idle'}>
+    <header className="capture-library-heading"><span className="capture-folder-icon"><FolderOpen size={22} /></span>
+      <div><span className="capture-library-eyebrow">PHOTO LIBRARY</span><h3>{library?.name || 'Your connected folder'}</h3></div>
+      {library?.connected && <span className="capture-connected"><span />Connected</span>}
+      <button type="button" className="icon-btn" aria-label="Refresh connected photo library" disabled={busy || loading} onClick={() => void loadLibrary()}><RefreshCw size={17} /></button>
+    </header>
+    {loading && !library && <p className="capture-library-status" role="status"><LoaderCircle size={16} className="capture-library-spinner" /> Opening your connected photo folder…</p>}
+    {library?.connected && <>
+      <p className="capture-library-intro">{library.count} {library.count === 1 ? 'file' : 'files'} available. Ask VoiceOS to upload your photos, or select them here.</p>
+      {!!library.items.length && <>
+        <div className="capture-library-select"><label className="check-row"><input type="checkbox" checked={allSelected} disabled={busy || loading}
+          onChange={() => setSelected(allSelected ? [] : library.items.slice(0, limit).map(item => item.id))} /><span>{library.items.length > limit ? `Select first ${limit}` : 'Select all'}</span></label>
+          <span>{selected.length} selected</span></div>
+        <div className="capture-local-files">{library.items.map(file => <label key={file.id} className={'capture-local-file' + (selected.includes(file.id) ? ' is-selected' : '')}>
+          <input type="checkbox" checked={selected.includes(file.id)} disabled={busy || loading || (!selected.includes(file.id) && selected.length >= limit)} onChange={() => toggle(file.id)} />
+          <span className="capture-file-icon">{file.mime.startsWith('video/') ? <Video size={19} /> : <Image size={19} />}</span>
+          <span className="capture-file-name"><strong>{file.name}</strong><small>{file.mime.startsWith('video/') ? 'Video' : 'Photo'} · {file.size < 1024 * 1024 ? `${Math.max(1, Math.round(file.size / 1024))} KB` : `${(file.size / 1024 / 1024).toFixed(1)} MB`}</small></span>
+          {selected.includes(file.id) && <Check size={16} className="capture-selected-check" />}
+        </label>)}</div>
+        <div className="capture-library-actions"><button type="button" className="btn primary" disabled={!consent || busy || loading || !selected.length || !activeMemory} onClick={() => void uploadSelected()}>
+          {stage === 'uploading' ? <LoaderCircle size={17} className="capture-library-spinner" /> : <Upload size={17} />}
+          {stage === 'uploading' ? 'Uploading selected photos…' : `Upload ${selected.length || ''} selected ${selected.length === 1 ? 'file' : 'files'}`}</button>
+          <small>{activeMemory ? `For ${activeMemory.title}` : 'Create a memory first to add photos.'}</small></div>
+        {!consent && <small className="muted">Check the permission box above to upload.</small>}
+      </>}
+      {!library.items.length && <p className="muted">No supported photos or clips are in this folder yet. Add JPEG, PNG, WebP, MP4 or WebM files, then refresh.</p>}
+    </>}
+    {library && !library.connected && <p className="muted">{library.message || 'No photo folder is connected yet.'} You can still select photos below.</p>}
+    {result && <div className="capture-import-result">
+      <p className="capture-library-status" role="status">{result.items.length > 0 && <CheckCircle2 size={18} />}
+        <span>{result.uploadedCount} uploaded{result.duplicateCount ? ` · ${result.duplicateCount} already in your library` : ''}{linkedCount ? ` · ${linkedCount} added to this memory` : ''}{result.failures.length ? ` · ${result.failures.length} could not be uploaded` : ''}</span></p>
+      {!!importedSources.length && <>
+        <div className="capture-import-thumbnails">{importedSources.map(item => <figure key={item.localId}>
+          <img src={sourceURL(state.projectId, item.media.id, '?variant=thumb')} alt={item.media.caption || item.name} />
+          <figcaption>{item.media.caption || item.name}<span><br />{targetMemory?.sourceIds.includes(item.media.id) ? '✓ Added to this memory' : 'Ready to review'}</span>{item.media.attribution && <span><br />
+            <a href={item.media.attribution.sourceUrl} target="_blank" rel="noopener noreferrer">{item.media.attribution.creator}</a> · {item.media.attribution.license}</span>}</figcaption>
+        </figure>)}</div>
+        {unlinked.length > 0 ? <><p className="muted">Review these photos before adding them to <strong>{targetMemory?.title || 'this memory'}</strong>.</p>
+          <button type="button" className="btn primary" disabled={busy || !consent || !targetMemory} onClick={() => void addReviewedPhotos()}>
+            {stage === 'linking' ? <LoaderCircle size={17} className="capture-library-spinner" /> : <Check size={17} />}
+            {stage === 'linking' ? 'Adding reviewed photos…' : `Add ${unlinked.length} ${unlinked.length === 1 ? 'photo' : 'photos'} to this memory`}</button></> :
+          <><p className="capture-library-status"><CheckCircle2 size={17} /> Added to {targetMemory?.title || 'your memory'}</p>
+            <button type="button" className="btn primary" disabled={busy || !targetMemory} onClick={() => void openMemory()}>
+              Continue to memory</button></>}
+      </>}
+      {result.failures.length > 0 && <ul className="form-error">{result.failures.map(item => <li key={item.localId}>{item.name}: {item.message}</li>)}</ul>}
+    </div>}
+    {linkMessage && <p className="capture-library-status" role="status">{linkMessage}</p>}
+    {error && <p className="form-error" role="alert">{error}</p>}
+  </section>;
 }
 
 function InboxItem({ item, state, base, refresh, preview, captureBusy }: {

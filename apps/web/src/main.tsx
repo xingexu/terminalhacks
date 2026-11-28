@@ -10,6 +10,9 @@ import '@fontsource/instrument-serif/400-italic.css';
 import './style.css';
 import './experience.css';
 import './ascii.css';
+import './memories.css';
+import { DemoProfile, demoProfileKey, readDemoProfile } from './memories';
+import { observeNavigation, type NavigationCursor, type NavigationRequest } from './navigation-intent';
 import { Tutorial } from './onboarding';
 import { VoicePanel } from './voice';
 import { Generation } from './generation';
@@ -61,8 +64,9 @@ function EventForm({ event, name, onSubmit }: { event?: Memory; name: string; on
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [coordinateError, setCoordinateError] = useState('');
+  const [detailsOpen, setDetailsOpen] = useState(Boolean(event));
   const coordinateErrorRef = useRef<HTMLParagraphElement>(null);
-  useEffect(() => { if (coordinateError) coordinateErrorRef.current?.focus(); }, [coordinateError]);
+  useEffect(() => { if (coordinateError) { setDetailsOpen(true); coordinateErrorRef.current?.focus(); } }, [coordinateError]);
   const submit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
@@ -100,23 +104,42 @@ function EventForm({ event, name, onSubmit }: { event?: Memory; name: string; on
     finally { setBusy(false); }
   };
   return <form className="form-stack" onSubmit={submit}>
-    <label>Memory title<input name="title" required maxLength={180} defaultValue={event?.title} placeholder="A moment worth remembering" /></label>
-    <div className="form-columns"><label>Place<input name="place" maxLength={180} defaultValue={event?.placeLabel} placeholder="Unknown location" /></label>
-      <label>Date and time<input type="datetime-local" name="date" defaultValue={localDateTime(event?.startAt)} /></label></div>
-    <p className="muted" id="coordinates-help">Coordinates are optional. Leave both fields blank to remove the memory’s coordinates.</p>
-    <div className="form-columns">
+    <label>Memory title<input name="title" autoComplete="off" required maxLength={180} defaultValue={event?.title} placeholder="e.g. Winter in Mont-Tremblant…" /></label>
+    <label>Place<input name="place" autoComplete="off" maxLength={180} defaultValue={event?.placeLabel} placeholder="e.g. Mont-Tremblant pedestrian village…" /></label>
+    <details className="memory-form-details" open={detailsOpen} onToggle={toggle => setDetailsOpen(toggle.currentTarget.open)}>
+      <summary>Date and precise location <span>Optional</span></summary>
+      <div className="form-stack">
+      <label>Date and time<input type="datetime-local" name="date" defaultValue={localDateTime(event?.startAt)} /></label>
+      <p className="muted" id="coordinates-help">{event ? 'Leave both coordinate fields blank to remove the saved coordinates.' : 'Add coordinates only if you know them. A place name is enough to start.'}</p>
+      <div className="form-columns">
       <label>Latitude<input name="lat" type="number" step="any" min="-90" max="90" defaultValue={event?.gps?.[0] ?? ''}
         aria-describedby={'coordinates-help' + (coordinateError ? ' coordinates-error' : '')} aria-invalid={!!coordinateError}
         onChange={() => setCoordinateError('')} onInvalid={e => { e.preventDefault(); setCoordinateError('Enter a finite latitude from −90 to 90.'); }} /></label>
       <label>Longitude<input name="lon" type="number" step="any" min="-180" max="180" defaultValue={event?.gps?.[1] ?? ''}
         aria-describedby={'coordinates-help' + (coordinateError ? ' coordinates-error' : '')} aria-invalid={!!coordinateError}
         onChange={() => setCoordinateError('')} onInvalid={e => { e.preventDefault(); setCoordinateError('Enter a finite longitude from −180 to 180.'); }} /></label>
-    </div>
+      </div></div>
+    </details>
     {coordinateError && <p className="form-error" role="alert" id="coordinates-error" tabIndex={-1} ref={coordinateErrorRef}>{coordinateError}</p>}
     {event && <label>Story<textarea name="story" rows={4} maxLength={4000} defaultValue={event.story} /></label>}
     {error && <p className="form-error" role="alert">{error}</p>}
-    <button className="btn primary self-start" disabled={busy}>{name} <ArrowRight size={16} /></button>
+    <button className="btn primary self-start" disabled={busy}>{busy ? 'Saving memory…' : name} <ArrowRight size={16} aria-hidden="true" /></button>
   </form>;
+}
+
+function NativeVoiceJourney() {
+  return <details className="memory-voice-journey">
+    <summary>Try a memory from start to finish with VoiceOS</summary>
+    <p>Open VoiceOS Agent Mode on your Mac and use your configured speaking shortcut. The listening indicator belongs to VoiceOS; this page shows the results of its actions.</p>
+    <ol>
+      <li><strong>Create a memory.</strong> Say “In Everwhere, create a memory called Winter in Mont-Tremblant.” Skip this if you already used New Project.</li>
+      <li><strong>Choose the photos.</strong> Say “List the photos in my connected folder.” Then ask it to upload the three photos you want, using their filenames.</li>
+      <li><strong>Review and keep them.</strong> Ask VoiceOS to preview adding the uploaded photos to this memory, review the proposed links, then confirm. Uploading alone leaves them in the review inbox.</li>
+      <li><strong>Find the place.</strong> Say “Show all views. What places can I explore?” Choose an available place, then say “Take me to Le Shack in Mont-Tremblant,” or name another listed stop.</li>
+      <li><strong>Look around.</strong> Try “Turn a little to the right,” “Walk forward,” and “Stop.” Movement follows available Street View connections.</li>
+    </ol>
+    <p>Connect the local folder once in Capture memory. Photos stay linked to your selected memory; the place view uses available Google Street View imagery, not a 3D reconstruction of those photos.</p>
+  </details>;
 }
 
 function NameForm({ handle }: { handle: (title: string) => Promise<void> }) {
@@ -286,6 +309,10 @@ function SettingsPanel({ base, state, reload, deleteProject }: { base: string; s
 }
 
 function App() {
+  const [profile, setProfile] = useState(readDemoProfile);
+  const [navigationRequest, setNavigationRequest] = useState<NavigationRequest | null>(null);
+  const navigationCursor = useRef<NavigationCursor | null>(null);
+  const [galleryRequest, setGalleryRequest] = useState(0);
   const [projects, setProjects] = useState<Project[]>([]);
   const [project, setProject] = useState('');
   const [state, setState] = useState<Snapshot | null>(null);
@@ -325,6 +352,8 @@ function App() {
     setDialog(null);
     setStartupError('');
     setSyncError('');
+    navigationCursor.current = null;
+    setNavigationRequest(null);
     document.title = 'Everwhere';
     if (id) localStorage.setItem('everwhere-project', id);
     else {
@@ -336,9 +365,10 @@ function App() {
       const [, p, id, view] = location.pathname.split('/');
       const requested = p === 'p' && list.some(item => item.id === id) ? id : '';
       if (requested && nav.some(item => item.id === view)) earlyRoute.current = view as View;
+      else earlyRoute.current = 'explore';
       const last = localStorage.getItem('everwhere-project');
       chooseProject(requested || list.find(item => item.id === last)?.id || list[0]?.id || '');
-      if (!last || new URLSearchParams(location.search).get('tour') === '1') setDialog({ kind: 'help' });
+      if (new URLSearchParams(location.search).get('tour') === '1') setDialog({ kind: 'help' });
     }).catch(err => setStartupError((err as Error).message)).finally(() => setLoading(false));
   }, [chooseProject, loadProjects]);
 
@@ -402,6 +432,20 @@ function App() {
   }, [project, base, refresh, unavailable]);
 
   useEffect(() => {
+    if (!state) return;
+    const observed = observeNavigation(navigationCursor.current, state);
+    navigationCursor.current = observed.cursor;
+    if (observed.request) {
+      setNavigationRequest(observed.request);
+      setDialog(current => current && ['capture', 'voice', 'source'].includes(current.kind) ? null : current);
+    }
+  }, [state]);
+
+  const consumeNavigation = useCallback((id: string) => {
+    setNavigationRequest(request => request?.id === id ? null : request);
+  }, []);
+
+  useEffect(() => {
     if (state && dialog?.kind === 'source' && !source) {
       setDialog(null);
       setNotice('This source is no longer available.');
@@ -432,7 +476,7 @@ function App() {
     observer.observe(bar);
     observer.observe(active);
     return () => observer.disconnect();
-  }, [activeView]);
+  }, [activeView, profile]);
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => setNotice(''), 5500);
@@ -445,7 +489,7 @@ function App() {
     }
   }, [staleConfirmation, dialog]);
 
-  const { viewer: cameraViewer, notice: cameraNotice } = useCameraViewer(base, !!project && !!state, state?.session.cameraViewerId);
+  const { viewer: cameraViewer, notice: cameraNotice } = useCameraViewer(base, !!profile && !!project && !!state, state?.session.cameraViewerId);
   const cameraAction = state?.session.cameraAction;
   const captureShown = dialog?.kind === 'capture';
   useEffect(() => {
@@ -468,6 +512,7 @@ function App() {
     catch (err) { setNotice((err as Error).message); return false; }
   };
   const openView = (view: View) => {
+    if (view === 'explore') { setGalleryRequest(value => value + 1); setNavigationRequest(null); }
     select({ view });
     window.scrollTo(0, 0);
   };
@@ -512,12 +557,16 @@ function App() {
   // VoiceOS can enable this filter; keep a visible way to leave it in every view.
   const memoryPictures = state && current ? state.media.filter(item => current.sourceIds.includes(item.id) && isVisual(item)) : [];
   const hiddenByLens = state?.session.lens === 'originals' ? memoryPictures.filter(item => item.provenance !== 'original').length : 0;
-  const dateLabel = state?.demo && state.events.length ? 'October 12–14, 2024' : current?.startAt ? displayDate(current.startAt) : '';
+  const dateLabel = current?.startAt ? displayDate(current.startAt) : '';
   const sectionTitles: Record<Dialog['kind'], string> = {
     library: 'Projects', settings: 'Project settings', voice: 'Connect VoiceOS', capture: 'Capture memory',
-    memory: 'New memory', recollection: 'Add a recollection', correction: 'Correct memory',
+    memory: 'New Project', recollection: 'Add a recollection', correction: 'Correct memory',
     help: 'Welcome to Everwhere', source: 'Source evidence', confirm: 'Review change', world: 'Import memory scene', generation: 'Generate memory world'
   };
+  if (!profile) return <DemoProfile onContinue={name => {
+    try { localStorage.setItem(demoProfileKey, name); } catch { /* A session-only profile still works when storage is unavailable. */ }
+    setProfile(name);
+  }} />;
   return <div className="app-frame">
     <a className="skip-link" href="#experience">Skip to experience</a>
     <header className="menubar">
@@ -528,27 +577,29 @@ function App() {
           onClick={() => openView(id)} disabled={!state}><Icon size={17} />{name}</button>)}</nav>
       <div className="menu-actions">
         <button className="btn compact subtle menu-voice" onClick={() => show('voice')} disabled={!state} aria-label="Connect VoiceOS"><AudioLines size={16} /> <span>VoiceOS</span></button>
-        <button className="btn top-capture" onClick={() => state ? show('capture') : show('library')}><Camera size={17} /> <span>{state ? <>Capture<span className="capture-word"> memory</span></> : 'Projects'}</span>{items.length > 0 && <span className="pending-count" aria-label={items.length + ' pending sources'}>{items.length}</span>}</button>
+        <button className="btn top-capture" onClick={() => state ? show('memory') : show('library')}><Plus size={17} /> <span>{state ? 'New Project' : 'Projects'}</span></button>
         <button className="icon-btn" onClick={() => show('help')} aria-label="Open tutorial" title="Open tutorial"><CircleHelp size={18} /></button>
       </div>
     </header>
     <main className={'main screen-' + screen} id="experience" tabIndex={-1}>
       {startupError && <div className="notice main-notice" role="alert">{startupError}<button className="btn compact" onClick={() => location.reload()}>Retry</button></div>}
       {syncError && !startupError && <div className="notice main-notice" role="alert">{syncError}<button className="btn compact" onClick={() => guarded(refresh)}>Retry</button></div>}
-      {!startupError && (loading || (!state && project)) && <div className="load-state" role="status"><AsciiSpinner /> Opening your universe…</div>}
+      {!startupError && (loading || (!state && project)) && <div className="load-state" role="status"><AsciiSpinner /> Opening your memories…</div>}
       {!loading && !state && !project && <div className="load-state"><AsciiArt art={art.universe} /><h1>Every life is a world.</h1><button className="btn primary" onClick={() => show('library')}><Plus size={17} /> Create a project</button></div>}
       {state && <div className="main-content">
         <div className="project-head"><div>
-          <h1>{state.title}</h1>
-          <div className="project-details">{dateLabel && <span>{dateLabel}</span>}{dateLabel && current && <span className="dot-separator" />}
-            {current && <span><MapPin size={14} />{state.demo ? 'The Italian Alps' : current.placeLabel}</span>}
-            {!!state.events.length && <><span className="dot-separator" /><span>{state.events.length} {state.events.length === 1 ? 'memory' : 'memories'}</span></>}
+          {screen === 'explore' && <span className="eyebrow">Welcome back, {profile}</span>}
+          <h1>{screen === 'explore' ? 'My Memories' : current?.title || state.title}</h1>
+          <div className="project-details">{screen !== 'explore' && dateLabel && <span>{dateLabel}</span>}{screen !== 'explore' && dateLabel && current && <span className="dot-separator" />}
+            {screen !== 'explore' && current && <span><MapPin size={14} />{current.placeLabel}</span>}
+            <span>{screen === 'explore' ? 'The moments you keep. The places you can return to.' : state.events.length + (state.events.length === 1 ? ' memory' : ' memories')}</span>
           </div></div>
+          {screen === 'explore' && <span className="library-count">{state.events.length} memories</span>}
         </div>
         {state.session.lens === 'originals' && <div className="notice lens-notice" role="status"><Fingerprint size={18} /><div><strong>Originals only is on</strong>
           <p>{hiddenByLens > 0 ? `${hiddenByLens} illustrated or imagined ${hiddenByLens === 1 ? 'picture is' : 'pictures are'} hidden.` : 'Only original sources are shown. Reconstructed worlds are hidden.'}</p></div>
           <button className="btn compact" onClick={() => select({ lens: 'all' })}>Show all pictures</button></div>}
-        {screen === 'explore' && <Explore state={state} event={current} actions={actions} />}
+        {screen === 'explore' && <Explore state={state} event={current} actions={actions} navigationRequest={navigationRequest} consumeNavigation={consumeNavigation} galleryRequest={galleryRequest} />}
         {screen === 'watch' && <Watch state={state} event={current} actions={actions} />}
         {screen === 'create' && <Create state={state} event={current} actions={actions} />}
         {screen === 'remember' && <Remember state={state} event={current} actions={actions} />}
@@ -567,7 +618,7 @@ function App() {
       {hasMedia && state && dialog.kind === 'settings' && <SettingsPanel state={state} base={base} reload={() => void refresh().catch(() => {})} deleteProject={async () => {
         await api(base, { confirm: true }, 'DELETE'); await unavailable(project);
       }} />}
-      {hasMedia && state && dialog.kind === 'voice' && <VoicePanel base={base} state={state} />}
+      {hasMedia && state && dialog.kind === 'voice' && <><NativeVoiceJourney /><VoicePanel base={base} state={state} /></>}
       {state && current && dialog.kind === 'generation' && <Generation key={project + current.id} state={state} event={current} base={base} onCorrect={() => show('correction')} onRefresh={refresh}
         onGenerated={async () => {
           // Object identity distinguishes a reopened dialog, even for the same memory.
@@ -605,9 +656,11 @@ function App() {
           if (latest.revision !== context.revision) throw new Error('The memory changed. Preview again.');
           setDialog({ kind: 'confirm', revision: state.revision, proposal, command: proposal.command, fromCapture: item.id });
         }} /></div>}
-      {state && dialog.kind === 'memory' && <EventForm name="Create memory" onSubmit={async body => {
-        await api(base + '/memories', { ...body, expectedRevision: state.revision }); await refresh(); dismiss();
-      }} />}
+      {state && dialog.kind === 'memory' && <><p className="muted">Give this memory a name. Next, connect your photo folder or ask VoiceOS to bring in your photos.</p><EventForm name="Continue to photos" onSubmit={async body => {
+        const created = await api<Memory>(base + '/memories', { ...body, expectedRevision: state.revision });
+        await api(base + '/session', { eventId: created.id, view: 'explore', lens: 'all' });
+        await refresh(); setGalleryRequest(value => value + 1); show('capture');
+      }} /></>}
       {current && dialog.kind === 'correction' && <EventForm name="Preview correction" event={current} onSubmit={payload => preview('event.correct', payload)} />}
       {current && dialog.kind === 'recollection' && <RecollectionForm anchor={currentAnchor?.title} onCapture={() => show('capture')}
         onSubmit={text => preview('recollection.add', { text, ...(currentAnchor && { anchorId: currentAnchor.id }) })} />}

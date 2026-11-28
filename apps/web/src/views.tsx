@@ -16,6 +16,8 @@ const Panorama = lazy(() => import('./panorama'));
 const Scan = lazy(() => import('./scan'));
 const WalkableAlbum = lazy(() => import('./album'));
 import { orderedPhotos } from './album-layout';
+import { MemoryGallery } from './memories';
+import { consumeBrowserAcknowledgement, type NavigationRequest } from './navigation-intent';
 
 export type ViewActions = {
   select: (input: { eventId?: string; anchorId?: string; view?: View; lens?: Lens }) => Promise<boolean>;
@@ -96,32 +98,66 @@ export function Timeline({ state, event, actions }: { state: Snapshot; event?: M
   </section>;
 }
 
-export function Explore({ state, event, actions }: { state: Snapshot; event?: Memory; actions: ViewActions }) {
+export function Explore({ state, event, actions, navigationRequest, consumeNavigation, galleryRequest }: {
+  state: Snapshot; event?: Memory; actions: ViewActions; navigationRequest: NavigationRequest | null;
+  consumeNavigation: (id: string) => void; galleryRequest: number;
+}) {
+  const [openedEvent, setOpenedEvent] = useState<string | null>(null);
   const [entered, setEntered] = useState(false);
   const [showStory, setShowStory] = useState(false);
   const [spatial, setSpatial] = useState<string | null>(null);
   const activeEvent = event?.id;
   const selectedAnchor = state.anchors.find(item => item.id === state.session.anchorId);
   const requestedTourAnchors = useRef(new Set<string>());
-  const autoOpenContext = useRef(activeEvent + ':' + state.session.lens);
-  useEffect(() => {
-    setEntered(Boolean(state.session.anchorNavigationId && selectedAnchor?.worldId === 'trail-' + activeEvent));
-    setShowStory(false);
-  }, [state.session.anchorNavigationId, activeEvent, state.session.lens]);
+  const lastGalleryRequest = useRef(galleryRequest);
   const worlds = state.worlds.filter(item => item.eventId === activeEvent && item.approved && item.status !== 'stale' && state.session.lens === 'all' &&
     item.sourceIds.every(id => event?.sourceIds.includes(id)));
   const world = worlds.find(item => item.id === spatial) ?? worlds.at(-1);
   // An approved live Street View route is the intended entry; the mesh scene remains the fallback.
   const walkableWorld = worlds.filter(item => item.format === 'tour' && item.tour?.liveStreetView).at(-1) ?? worlds.filter(item => item.format === 'glb').at(-1);
   useEffect(() => {
-    const context = activeEvent + ':' + state.session.lens;
-    const contextChanged = autoOpenContext.current !== context;
-    autoOpenContext.current = context;
-    // Acknowledging our own route change must not reopen an explicitly closed viewer.
-    const ownAcknowledgement = selectedAnchor && requestedTourAnchors.current.delete(selectedAnchor.id);
-    if (!contextChanged && ownAcknowledgement) return;
-    setSpatial(worlds.some(item => item.id === selectedAnchor?.worldId) ? selectedAnchor!.worldId : null);
-  }, [activeEvent, selectedAnchor?.id, selectedAnchor?.worldId, state.session.lens, state.session.anchorNavigationId]);
+    if (openedEvent !== activeEvent) { setEntered(false); setSpatial(null); setShowStory(false); }
+    else if (spatial && !worlds.some(item => item.id === spatial)) setSpatial(null);
+  }, [activeEvent, state.session.lens]);
+  useEffect(() => {
+    if (!navigationRequest) return;
+    if (consumeBrowserAcknowledgement(navigationRequest, requestedTourAnchors.current)) {
+      consumeNavigation(navigationRequest.id);
+      return;
+    }
+    if (navigationRequest.eventId !== activeEvent) return;
+    const target = state.anchors.find(item => item.id === navigationRequest.anchorId);
+    setOpenedEvent(activeEvent ?? null);
+    setShowStory(false);
+    setEntered(target?.worldId === 'trail-' + activeEvent);
+    setSpatial(worlds.some(item => item.id === target?.worldId) ? target!.worldId : null);
+    consumeNavigation(navigationRequest.id);
+  }, [navigationRequest?.id, activeEvent]);
+  useEffect(() => {
+    if (lastGalleryRequest.current === galleryRequest) return;
+    lastGalleryRequest.current = galleryRequest;
+    setOpenedEvent(null); setEntered(false); setSpatial(null);
+  }, [galleryRequest]);
+  const openMemory = async (memory: Memory) => {
+    if (!await actions.select({ eventId: memory.id, view: 'explore', lens: 'all' })) return;
+    const available = state.worlds.filter(item => item.eventId === memory.id && item.approved && item.status !== 'stale' && item.sourceIds.every(id => memory.sourceIds.includes(id)));
+    const destination = available.filter(item => item.format === 'tour' && item.tour?.liveStreetView).at(-1) ?? available.filter(item => item.format === 'glb').at(-1);
+    setOpenedEvent(memory.id); setEntered(false); setShowStory(false); setSpatial(destination?.id ?? null);
+  };
+  const saveBrowserAnchor = async (anchorId: string) => {
+    requestedTourAnchors.current.add(anchorId);
+    const saved = await actions.select({ anchorId });
+    if (!saved) requestedTourAnchors.current.delete(anchorId);
+    return saved;
+  };
+  const visitBrowserAnchor = (anchorId: string) => {
+    const target = state.anchors.find(item => item.id === anchorId);
+    if (!target) return;
+    setEntered(target.worldId === 'trail-' + activeEvent);
+    setSpatial(worlds.some(item => item.id === target.worldId) ? target.worldId : null);
+    void saveBrowserAnchor(anchorId);
+  };
+  if (openedEvent !== activeEvent || !openedEvent) return <MemoryGallery state={state} open={openMemory} create={actions.openMemory} />;
   if (!event) return <Empty icon={<AsciiArt art={art.compass} />} title="Start with a place you remember">
     <p>Give a moment a name, then add the photos and stories you want to keep.</p>
     <button className="btn primary" onClick={actions.openMemory}><Plus size={17} /> Add a memory</button>
@@ -136,7 +172,7 @@ export function Explore({ state, event, actions }: { state: Snapshot; event?: Me
   const accounts = state.recollections.filter(item => item.eventId === event.id && (!item.anchorId || item.anchorId === anchor?.id));
   const next = (distance: number) => {
     const candidate = anchors[anchors.findIndex(item => item.id === anchor?.id) + distance];
-    if (candidate) actions.select({ anchorId: candidate.id });
+    if (candidate) visitBrowserAnchor(candidate.id);
     else {
       const neighbor = state.events[index + distance];
       if (neighbor) actions.select({ eventId: neighbor.id });
@@ -151,8 +187,9 @@ export function Explore({ state, event, actions }: { state: Snapshot; event?: Me
   const staleWorlds = state.worlds.filter(item => item.eventId === event.id && item.status === 'stale');
   const sourcePhoto = state.media.some(item => event.sourceIds.includes(item.id) && item.mime.startsWith('image/'));
   const hiddenWorlds = state.session.lens === 'originals' && state.worlds.some(item => item.eventId === event.id && item.approved && item.status !== 'stale');
-  return <section className="view-explore">
+  return <section className="view-explore memory-detail">
     <div className="explore-stage">
+    <button className="btn compact subtle memory-back" onClick={() => { setOpenedEvent(null); setSpatial(null); setEntered(false); }}><ChevronLeft size={16} aria-hidden="true" /> All memories</button>
     {entered && photos.length > 0 && <Suspense fallback={<div className="notice" role="status">Opening immersive album…</div>}>
       <WalkableAlbum key={state.projectId + event.id + state.session.lens + photos.map(photo => photo.id).join(',')}
         state={state} photos={photos} title={event.title} onClose={() => setEntered(false)}
@@ -168,9 +205,7 @@ export function Explore({ state, event, actions }: { state: Snapshot; event?: Me
           onNodeChange={async nodeId => {
             const target = state.anchors.find(item => item.worldId === spatial && item.nodeId === nodeId);
             if (!target) throw new Error('This viewpoint no longer has a saved place. Return to the memory and reopen the walkthrough.');
-            if (target.id !== state.session.anchorId) requestedTourAnchors.current.add(target.id);
-            if (!await actions.select({ anchorId: target.id })) {
-              requestedTourAnchors.current.delete(target.id);
+            if (!await saveBrowserAnchor(target.id)) {
               throw new Error('Your place could not be saved. You are still at the previous viewpoint. Retry when connected.');
             }
           }} onClose={() => setSpatial(null)}
@@ -184,7 +219,7 @@ export function Explore({ state, event, actions }: { state: Snapshot; event?: Me
           position={selectedAnchor?.worldId === spatial ? selectedAnchor.position : undefined}
           anchors={state.anchors.filter(item => item.worldId === spatial)}
           selectedAnchor={selectedAnchor?.worldId === spatial ? selectedAnchor : undefined}
-          recollections={state.recollections} onSelectAnchor={anchorId => actions.select({ anchorId })} onRecollect={actions.openRecollection}
+          recollections={state.recollections} onSelectAnchor={saveBrowserAnchor} onRecollect={actions.openRecollection}
           onClose={() => setSpatial(null)} onWaypoint={position => actions.addWaypoint(position, undefined, spatial)} /> :
         <Spatial url={'/v1/projects/' + state.projectId + '/worlds/' + spatial + '/scene.spz'}
           provenance={world.provenance ?? 'reconstructed'}
@@ -193,14 +228,12 @@ export function Explore({ state, event, actions }: { state: Snapshot; event?: Me
       </Suspense>
       <div className="spatial-waypoints">
         {state.anchors.filter(item => item.worldId === spatial).map(item =>
-          <button className="btn compact" key={item.id} onClick={() => actions.select({ anchorId: item.id })}><MapPin size={14} />{item.title}</button>)}
+          <button className="btn compact" key={item.id} onClick={() => visitBrowserAnchor(item.id)}><MapPin size={14} />{item.title}</button>)}
         {selectedAnchor?.worldId === spatial && <button className="btn compact" onClick={actions.openRecollection}><BookOpen size={15} /> Add a recollection here</button>}
       </div>
-    </div> : <div className={'hero grade-' + state.visualProfile + (active ? '' : ' hero-empty')} onPointerMove={updateScenePointer}>
+    </div> : <div className={'hero memory-photo-hero grade-' + state.visualProfile + (active ? '' : ' hero-empty')}>
       {active && <>
-        <AsciiImage key={'ascii-' + active.id} src={sourceURL(state.projectId, active.id, '?variant=thumb')} focusY={0.55} />
-        <img className="hero-img" key={active.id} src={sourceURL(state.projectId, active.id, '?variant=thumb')} alt={active.caption} />
-        <img className="hero-img hero-reveal" src={sourceURL(state.projectId, active.id, '?variant=thumb')} alt="" aria-hidden="true" />
+        <img className="hero-img" key={active.id} src={sourceURL(state.projectId, active.id, '?variant=thumb')} alt={active.caption} width="1280" height="800" />
       </>}
       <div className="hero-shade" />
       <div className="hero-top"><div className="hero-badges"><span className="glass-pill"><Compass size={14} /> {photos.length} {photos.length === 1 ? 'photo' : 'photos'} to explore</span>
@@ -222,14 +255,14 @@ export function Explore({ state, event, actions }: { state: Snapshot; event?: Me
           <h2>{event.title}</h2>
           <div className="hero-location"><MapPin size={15} /> {event.placeLabel}{anchor && <><span className="dot-separator" /> {anchor.title}</>}</div>
           <div className="button-row">
-            {walkableWorld ? <button className="btn hero-cta" onClick={() => setSpatial(walkableWorld.id)}><Compass size={17} /> Enter memory world <ArrowRight size={16} /></button> : photos.length > 0 ? <button className="btn hero-cta" onClick={openAlbum}><Compass size={17} /> Enter memory <ArrowRight size={16} /></button> :
+            {walkableWorld ? <button className="btn hero-cta" onClick={() => setSpatial(walkableWorld.id)}><Compass size={17} /> {walkableWorld.tour?.liveStreetView ? 'Explore this place' : 'Enter memory world'} <ArrowRight size={16} /></button> : photos.length > 0 ? <button className="btn hero-cta" onClick={openAlbum}><Compass size={17} /> Open photo album <ArrowRight size={16} /></button> :
               <button className="btn hero-cta" onClick={actions.openCapture}><Camera size={16} /> Add photos</button>}
             {walkableWorld && photos.length > 0 && <button className="btn compact" onClick={openAlbum}>Open photo album</button>}
             {active && <button className="glass-icon" aria-label="Waypoint story" onClick={() => setShowStory(!showStory)}><BookOpen size={17} /></button>}
           </div>
         </div>
         <div className="hero-controls">
-          <div className="waypoint-list">{anchors.map(a => <button className={'waypoint' + (a.id === anchor?.id ? ' selected' : '')} key={a.id} onClick={() => actions.select({ anchorId: a.id })}><MapPin size={12} />{a.title}</button>)}</div>
+          <div className="waypoint-list">{anchors.map(a => <button className={'waypoint' + (a.id === anchor?.id ? ' selected' : '')} key={a.id} onClick={() => visitBrowserAnchor(a.id)}><MapPin size={12} />{a.title}</button>)}</div>
           <div className="hero-controls-row">
             <button className="glass-icon" onClick={() => next(-1)} disabled={index === 0 && (!anchors.length || anchors[0]?.id === anchor?.id)} aria-label="Previous waypoint or memory"><ChevronLeft size={19} /></button>
             <button className="glass-icon" onClick={() => next(1)} disabled={index >= state.events.length - 1 && (!anchors.length || anchors.at(-1)?.id === anchor?.id)} aria-label="Next waypoint or memory"><ChevronRight size={19} /></button>
@@ -237,9 +270,12 @@ export function Explore({ state, event, actions }: { state: Snapshot; event?: Me
         </div>
       </div>
     </div>}
+    {walkableWorld?.tour?.liveStreetView && <p className="memory-place-guide"><Compass size={17} aria-hidden="true" /><span>Explore with VoiceOS: ask to walk forward, turn, or visit an available stop. This photographic place view uses Google Street View.</span></p>}
+    {hiddenWorlds && <div className="notice"><p>Originals only hides place views and generated scenes.</p><button className="btn compact" onClick={() => actions.select({ lens: 'all' })}>Show all views</button></div>}
+    <details className="memory-scene-options"><summary>More scene options</summary>
     <div className="world-actions button-row">
-      <button className="btn compact primary" onClick={actions.openGeneration}><Sparkles size={15} aria-hidden="true" /> Generate memory world</button>
-      {worlds.map(item => item.id !== spatial && <button key={item.id} className="btn compact" onClick={() => setSpatial(item.id)}><Box size={15} aria-hidden="true" /> {item.provenance === 'imagined' ? 'Enter imagined world: ' : item.format === 'glb' ? 'Walk in reconstruction: ' : 'Explore reconstruction: '}{item.title}</button>)}
+      <button className="btn compact" onClick={actions.openGeneration}><Sparkles size={15} aria-hidden="true" /> Generate an imagined world</button>
+      {worlds.map(item => item.id !== spatial && <button key={item.id} className="btn compact" onClick={() => setSpatial(item.id)}><Box size={15} aria-hidden="true" /> {item.tour?.liveStreetView ? 'Explore place: ' : item.provenance === 'imagined' ? 'Enter imagined world: ' : item.format === 'glb' ? 'Walk in reconstruction: ' : 'Explore reconstruction: '}{item.title}</button>)}
       {pendingWorlds.map(item => {
         const variants = state.worlds.filter(candidate => candidate.eventId === item.eventId && candidate.title === item.title);
         const suffix = variants.length > 1 ? ' · Variant ' + (variants.findIndex(candidate => candidate.id === item.id) + 1) : '';
@@ -248,8 +284,7 @@ export function Explore({ state, event, actions }: { state: Snapshot; event?: Me
       })}
       {sourcePhoto && <button className="btn compact subtle" onClick={actions.openWorld}><Plus size={15} aria-hidden="true" /> Import memory scene</button>}
     </div>
-    {world && <p className="muted">{world.provenance === 'imagined' ? 'Generated interpretation' : 'Reconstructed scan'} · {world.planId && world.provider === 'local-procedural-v1' ? 'Everwhere procedural generation' : world.provider || 'Imported scene'} · {world.sourceIds.length} linked source {world.sourceIds.length === 1 ? 'photo' : 'photos'}</p>}
-    {hiddenWorlds && <div className="notice"><p>Originals only hides generated scenes. Show all to enter an approved world.</p><button className="btn compact" onClick={() => actions.select({ lens: 'all' })}>Show all</button></div>}
+    {world && <p className="muted">{world.tour?.liveStreetView ? 'Photographic place view' : world.provenance === 'imagined' ? 'Generated interpretation' : 'Reconstructed scan'} · {world.planId && world.provider === 'local-procedural-v1' ? 'Everwhere procedural generation' : world.provider || 'Imported scene'} · {world.sourceIds.length} linked source {world.sourceIds.length === 1 ? 'photo' : 'photos'}</p>}
     {!!staleWorlds.length && <p className="muted">A previous generated world is out of date because its evidence changed. Generate and review a new world to use the current memory.</p>}
     {world?.provenance === 'imagined' && world.format === 'glb' && <div className="button-row generation-export">
       <a className="btn compact" href={'/v1/projects/' + state.projectId + '/worlds/' + world.id + '/scene.glb?download=1'}><ArrowDownToLine size={15} aria-hidden="true" /> Download imagined world GLB</a>
@@ -260,8 +295,8 @@ export function Explore({ state, event, actions }: { state: Snapshot; event?: Me
       </>}
       <p>GLB{world.planId ? ' and plan' : ''} for 3D-tool import. A native Unreal project is not included; Unreal import has not been verified.</p>
     </div>}
+    </details>
     </div>
-    <Timeline state={state} event={event} actions={actions} />
   </section>;
 }
 

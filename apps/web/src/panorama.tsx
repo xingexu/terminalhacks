@@ -312,7 +312,7 @@ export default function Panorama({ url, title, initialNodeId, onNodeChange, onCl
       <footer className="tour-footer"><div className="tour-hint">{live ? <>Drag to look <span>·</span> W / S move between Street View positions <span>·</span> A / D turn <span>·</span> Not free walking</> : node.projection === 'streetview' ? 'Explore with Google’s controls. Use the routes below to continue your memory.' : <>Drag to look <span>·</span> W A S D to follow routes <span>·</span> Linked viewpoints</>}</div>
         <nav className="tour-route" aria-label="Walkthrough navigation"><button className="tour-back" onClick={goBack} disabled={!!pending || (!backId && !directionLink(node, 'back'))}><ArrowLeft size={18} /><span>Back</span></button>
           <div className="tour-route-links">{node.links.map((link, index) => <button key={link.to + index} disabled={!!pending} onClick={() => void travel(link.to, false, link.kind)}>
-            {link.kind === 'door' ? <DoorOpen size={17} /> : <ArrowRight size={17} />}<span>{link.label}</span></button>)}{!node.links.length && <span className="tour-end">Take a moment. You’ve reached the last view.</span>}</div>
+            {link.kind === 'door' ? <DoorOpen size={17} /> : <ArrowRight size={17} />}<span>{link.label}</span></button>)}{!node.links.length && <span className="tour-end">{live ? 'Use W / S or VoiceOS to follow connected paths.' : 'Take a moment. You’ve reached the last view.'}</span>}</div>
           <button ref={sourcesButton} className="tour-context" onClick={() => setDrawer(true)} aria-expanded={drawer}><BookOpen size={18} /><span>About this place</span></button></nav>
         <div className="tour-count"><span>{String((tour?.nodes.findIndex(item => item.id === node.id) ?? 0) + 1).padStart(2, '0')}</span> / {String(tour?.nodes.length ?? 0).padStart(2, '0')} viewpoints</div>
       </footer>
@@ -332,6 +332,6 @@ export default function Panorama({ url, title, initialNodeId, onNodeChange, onCl
       {node.streetViewUrl && <a className="tour-source-link" href={node.streetViewUrl} target="_blank" rel="noopener noreferrer">Compare with Street View <ExternalLink size={15} /></a>}
       {onSource && !!node.sourceIds?.length && <button className="tour-source-link" onClick={() => { closeDrawer(); onSource(node); }}>View linked sources <ArrowUpRight size={16} /></button>}
     </aside></div>}
-    <span className="tour-sr-only" role="status" aria-live="polite">{node && !pending ? `Viewpoint: ${node.title}. ${node.links.length} routes available.` : ''}</span>
+    <span className="tour-sr-only" role="status" aria-live="polite">{node && !pending ? `Viewpoint: ${node.title}. ${live ? 'Use W / S or VoiceOS to follow connected paths.' : `${node.links.length} routes available.`}` : ''}</span>
   </div>, document.body);
 }

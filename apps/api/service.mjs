@@ -261,7 +261,9 @@ export function getSnapshot(projectId, state) {
     worlds: (state.worlds || []).filter(item => !item.revoked).map(({ storage, contentHash, plan, evidenceHash, tour, ...item }) => ({ ...item,
       ...(tour && { tour: { startNodeId: tour.startNodeId, ...(tour.liveStreetView === true && { liveStreetView: true }), nodes: tour.nodes.map(({ id, title, sourceIds }) => ({ id, title, ...(sourceIds && { sourceIds }) })) } }) })),
     undo: state.changes[0] ? { revision: state.changes[0].revision, targetId: state.changes[0].targetId } : null,
-    capture: { sessions: state.capture.sessions.map(session => ({ ...session, status: session.status === 'active' && session.expires <= Date.now() ? 'expired' : session.status })) }
+    capture: { sessions: state.capture.sessions.map(session => ({ ...session, status: session.status === 'active' && session.expires <= Date.now() ? 'expired' : session.status })),
+      ...(state.capture.localImport && { localImport: { ...state.capture.localImport,
+        items: state.capture.localImport.items.filter(item => mediaById(state, item.media.id)) } }) }
   };
 }
 
@@ -527,6 +529,7 @@ export function inbox(state) {
     const source = mediaById(state, item.mediaId);
     const caption = source?.caption || item.text || '';
     const active = eventById(state, state.session.eventId);
+    const intendedEventId = state.capture.sessions.find(session => session.id === item.sessionId)?.eventId;
     const words = new Set(caption.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? []);
     const candidates = state.events.flatMap(event => {
       const terms = [event.title, event.placeLabel, event.tags].join(' ').toLowerCase();
@@ -534,10 +537,11 @@ export function inbox(state) {
       const nearTime = item.capturedAt && event.startAt && Math.abs(Date.parse(item.capturedAt) - Date.parse(event.startAt)) < 12 * 3600_000;
       const nearPlace = nearbyLocation(source, event);
       const current = active?.id === event.id;
-      const reasons = [nearTime && 'Capture time is near this memory', nearPlace && 'Embedded photo location is nearby',
+      const intended = intendedEventId === event.id;
+      const reasons = [intended && 'Imported for this memory', nearTime && 'Capture time is near this memory', nearPlace && 'Embedded photo location is nearby',
         matched && 'Matches the source name or text', current && 'Currently selected memory'].filter(Boolean);
       return reasons.length ? [{ id: event.id, title: event.title, reason: reasons.join(' · '),
-        score: (nearTime ? 5 : 0) + (nearPlace ? 5 : 0) + matched + (current ? 0.25 : 0) }] : [];
+        score: (intended ? 1000 : 0) + (nearTime ? 5 : 0) + (nearPlace ? 5 : 0) + matched + (current ? 0.25 : 0) }] : [];
     }).sort((a, b) => b.score - a.score);
     return { ...item, caption, media: source && cleanMedia(source), candidates };
   });
@@ -808,10 +812,12 @@ export function gapQuestion(state, eventId) {
 export function resolveEvent(state, query) {
   check(text(query), 400, 'QUERY_REQUIRED', 'Describe a memory to select it.');
   const normalized = query.trim().toLowerCase();
-  const exact = state.events.find(item => item.title.toLowerCase() === normalized || item.id === normalized);
-  if (exact) return exact;
+  const byId = state.events.find(item => item.id === normalized);
+  if (byId) return byId;
+  const exact = state.events.filter(item => item.title.toLowerCase() === normalized);
+  if (exact.length === 1) return exact[0];
   const ranked = rank(state, query).map(item => item.eventId);
-  const candidates = state.events.filter(item => ranked.includes(item.id) || item.title.toLowerCase().includes(normalized));
+  const candidates = exact.length ? exact : state.events.filter(item => ranked.includes(item.id) || item.title.toLowerCase().includes(normalized));
   check(candidates.length === 1, candidates.length ? 409 : 404, 'EVENT_AMBIGUOUS', candidates.length ? 'Several memories match. Choose one.' : 'No matching memory was found.',
     { candidates: candidates.map(({ id, title }) => ({ id, title })) });
   return candidates[0];

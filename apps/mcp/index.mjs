@@ -43,7 +43,7 @@ server.setRequestHandler(CallToolRequestSchema, async ({ params }) => {
       redirect: 'error',
       headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
       body: JSON.stringify(params.arguments || {}),
-      signal: AbortSignal.timeout(12000)
+      signal: AbortSignal.timeout(params.name === 'import_local_media' ? 180000 : 12000)
     });
     let result = await response.json();
     if (params.name === 'move_player' && response.ok && result.ok) {

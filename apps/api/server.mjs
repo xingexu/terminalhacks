@@ -11,6 +11,8 @@ import Ajv from 'ajv';
 import formats from 'ajv-formats';
 import { createStore } from './store.mjs';
 import { integrationManifest } from '../mcp/manifest.mjs';
+import { listLocalMedia, selectLocalMedia } from './local-library.mjs';
+import { ensureMemoryTour, seedMemoryLibrary } from './demo-library.mjs';
 import {
   assertCapture, capturePreview, cleanMedia, commitCommand, createEvent, createFilmWorker, gapQuestion, getSnapshot,
   inbox, navigateAnchor, observe, previewCommand, previewFilm, queueFilm, resolveEvent, revokeCapture, startCapture, updateSession,
@@ -63,7 +65,8 @@ async function streamFile(request, reply, path, mime) {
     .header('Content-Length', end - start + 1).send(createReadStream(path, { start, end }));
 }
 
-export async function createApp({ dataDir = resolve(process.env.EVERWHERE_DATA || join(root, '.data')), serveWeb = true, contextFetch = fetch } = {}) {
+export async function createApp({ dataDir = resolve(process.env.EVERWHERE_DATA || join(root, '.data')), serveWeb = true, contextFetch = fetch,
+  importDir = process.env.EVERWHERE_IMPORT_DIR, importProject = process.env.EVERWHERE_IMPORT_PROJECT, legacyDemo = false } = {}) {
   const app = Fastify({ logger: false, bodyLimit: 64 * 1024 });
   const store = createStore(dataDir);
   const film = createFilmWorker(store, dataDir, demoDir);
@@ -111,6 +114,120 @@ export async function createApp({ dataDir = resolve(process.env.EVERWHERE_DATA |
     const { state, data } = store.update(actor, project, kind, state => fn(state, actor, project));
     return { ok: true, revision: state.revision, data };
   };
+
+  const localLibraryAccess = req => {
+    const { actor, project } = scope(req);
+    // Authenticate ownership before revealing even a filename or folder name.
+    store.read(actor, project);
+    if (!importDir || !importProject) return false;
+    check(project === importProject, 403, 'LOCAL_LIBRARY_NOT_CONNECTED', 'No local photo folder is connected to this project.');
+    return true;
+  };
+  const localLibrary = async (req, query) => {
+    const data = localLibraryAccess(req) ? await listLocalMedia(importDir, query) :
+      { connected: false, name: null, items: [], count: 0, message: 'Connect a local photo folder to this project first.' };
+    return { ok: true, revision: read(req, state => state.revision).revision, data };
+  };
+
+  // Both multipart uploads and connected-folder uploads use the same media
+  // validation, immutable storage, deduplication, and pending review pipeline.
+  async function captureFile(req, session, { bytes, name, externalId, provenance = 'original', attribution = null }) {
+    const { project } = scope(req);
+    const item = await ingest(bytes, { name, audio: session.source === 'browser_audio',
+      keepLocation: session.locationMode === 'precise', dir: join(dataDir, 'projects', project) });
+    let retained = false;
+    try {
+      check(provenance === 'original' || item.mime.startsWith('image/'), 400, 'INVALID_PROVENANCE', 'Only images can be labeled imagined.');
+      if (provenance === 'imagined') Object.assign(item, { provenance, caption: ('Imagined reference · ' + item.caption).slice(0, 180) });
+      check(!attribution || item.mime.startsWith('image/'), 400, 'INVALID_ATTRIBUTION', 'Public-photo attribution belongs to a selected image.');
+      if (attribution) item.attribution = attribution;
+      return update(req, 'capture.changed', state => {
+        assertCapture(state, session.id);
+        const prior = state.capture.observations.find(entry => entry.sessionId === session.id && entry.externalId === externalId);
+        const existing = prior ? mediaById(state, prior.mediaId) : state.media.find(media => !media.revoked && media.hash === item.hash);
+        if (prior) check(existing?.hash === item.hash, 409, 'CAPTURE_CONFLICT', 'This capture ID refers to different content.');
+        if (existing) check(existing.provenance === item.provenance, 409, 'PROVENANCE_CONFLICT',
+          'This image is already classified differently. Keep its existing provenance, or withdraw it before reclassifying it.');
+        if (existing) check(digest(existing.attribution ?? null) === digest(item.attribution ?? null), 409,
+          'ATTRIBUTION_CONFLICT', 'This photo already has different source credits. Keep its existing credits, or withdraw it before uploading corrected credits.');
+        if (existing) {
+          const pending = state.capture.observations.find(entry => entry.mediaId === existing.id && entry.status === 'pending');
+          return { media: cleanMedia(existing), observationId: prior?.id ?? pending?.id ?? null, duplicate: true };
+        }
+        Object.assign(item, { pending: true, captureGrant: session.grantId });
+        state.media.push(item);
+        const result = observe(state, { sessionId: session.id, externalId, source: session.source, kind: 'media', capturedAt: item.capturedAt,
+          location: null, mediaId: item.id });
+        retained = true;
+        return { ...result, media: cleanMedia(item) };
+      });
+    } finally {
+      if (!retained) await removeMedia(item);
+    }
+  }
+
+  async function importLocalFiles(req, input) {
+    check(localLibraryAccess(req), 503, 'LOCAL_LIBRARY_NOT_CONNECTED', 'Connect a local photo folder to this project first.');
+    check(input && typeof input === 'object' && !Array.isArray(input) &&
+      Object.keys(input).every(key => ['ids', 'eventId', 'consent', 'linkToMemory', 'keepLocation'].includes(key)) &&
+      ['linkToMemory', 'keepLocation'].every(key => input[key] === undefined || typeof input[key] === 'boolean'), 400, 'INVALID_LOCAL_SELECTION',
+    'Choose photos from the connected folder. File paths are not accepted.');
+    check(input.consent === true, 400, 'CONSENT_REQUIRED', 'Confirm importing the selected files into this private project.');
+    check(input.linkToMemory !== true || (typeof input.eventId === 'string' && input.eventId.length > 0),
+      400, 'EVENT_REQUIRED', 'Choose the specific memory before adding these photos.');
+    const eventId = read(req, state => input.eventId ?? state.session.eventId).data;
+    read(req, state => check(eventById(state, eventId), 404, 'EVENT_NOT_FOUND', 'Create or select a memory before importing photos.'));
+    const files = await selectLocalMedia(importDir, input.ids);
+    const session = update(req, 'capture.changed', state => {
+      check(eventById(state, eventId), 404, 'EVENT_NOT_FOUND', 'The selected memory is unavailable.');
+      return Object.assign(startCapture(state, { source: 'selected_file', consent: true, keepLocation: input.keepLocation }), { eventId });
+    }).data;
+    const items = [], failures = [];
+    try {
+      for (const file of files) {
+        try {
+          const result = await captureFile(req, session, { bytes: await file.read(), name: file.name, externalId: file.id, attribution: file.attribution });
+          const item = { localId: file.id, name: file.name, ...result.data, linked: false };
+          items.push(item);
+          if (input.linkToMemory === true) {
+            item.linked = update(req, 'revision.committed', (state, actor) => {
+              const event = eventById(state, eventId);
+              check(event, 404, 'EVENT_NOT_FOUND', 'The selected memory is unavailable.');
+              const source = mediaById(state, result.data.media.id);
+              check(source, 404, 'SOURCE_NOT_FOUND', 'The imported photo is unavailable.');
+              if (event.sourceIds.includes(source.id)) return true;
+              const relation = source.attribution ? 'reference' : 'depicts';
+              const preview = result.data.observationId ? capturePreview(state, result.data.observationId,
+                { eventId, relation, expectedRevision: state.revision }, actor) : previewCommand(state,
+                { type: 'event.media.link', targetId: eventId, expectedRevision: state.revision, payload: { mediaId: source.id, relation } }, actor);
+              commitCommand(state, { previewToken: preview.previewToken, expectedRevision: state.revision, requestId: uid() }, actor, true);
+              return true;
+            }).data;
+          }
+        } catch (error) {
+          // Do not include filesystem paths or arbitrary decoder errors in API output.
+          failures.push({ localId: file.id, name: file.name, code: error.status ? error.code : 'IMPORT_FAILED',
+            message: error.status ? error.message : 'This file could not be imported. Try another photo or video.' });
+        }
+      }
+    } finally {
+      update(req, 'capture.changed', state => {
+        const current = state.capture.sessions.find(item => item.id === session.id);
+        if (current?.status === 'active') current.status = 'stopped';
+      });
+    }
+    const uploadedCount = items.filter(item => !item.duplicate).length;
+    const duplicateCount = items.length - uploadedCount;
+    const linkedCount = items.filter(item => item.linked).length;
+    return update(req, 'capture.changed', state => {
+      const receipt = { status: failures.length ? (items.length ? 'partial' : 'failed') : 'completed',
+        eventId, uploadedCount, duplicateCount, linkedCount, items, failures, updatedAt: new Date().toISOString(),
+        message: `${uploadedCount} uploaded; ${duplicateCount} already in your library${failures.length ? `; ${failures.length} failed` : ''}. ` +
+          (input.linkToMemory ? `${linkedCount} added to this memory.` : 'Review photos to add them to this memory.') };
+      state.capture.localImport = receipt;
+      return receipt;
+    });
+  }
 
   async function researchPlace(req, eventId, input) {
     check(input?.consent === true, 400, 'CONSENT_REQUIRED', 'Confirm sharing this place and approximate coordinates with Wikipedia. Photos and conversation stay private.');
@@ -200,7 +317,9 @@ export async function createApp({ dataDir = resolve(process.env.EVERWHERE_DATA |
       identity = store.newBrowser();
       const secure = req.protocol === 'https' || req.headers['x-forwarded-proto'] === 'https';
       reply.header('Set-Cookie', 'ew_session=' + identity.token + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000' + (secure ? '; Secure' : ''));
-      store.create(identity.actor, 'The Dolomites', true);
+      // The old fixed IDs are retained only for legacy regression fixtures.
+      const project = store.create(identity.actor, legacyDemo ? 'The Dolomites' : 'My Memories', legacyDemo);
+      if (!legacyDemo) await seedMemoryLibrary(store, identity.actor, project.id, dataDir);
     }
     return { ok: true, data: store.list(identity.actor) };
   });
@@ -219,7 +338,11 @@ export async function createApp({ dataDir = resolve(process.env.EVERWHERE_DATA |
     await rm(join(dataDir, 'projects', project), { recursive: true, force: true });
     return { ok: true, data: { deleted: true } };
   });
-  app.get(projectPath + '/snapshot', async req => read(req, (state, actor, id) => getSnapshot(id, state)));
+  app.get(projectPath + '/snapshot', async req => {
+    const { actor, project } = scope(req);
+    await ensureMemoryTour(store, actor, project, dataDir);
+    return read(req, (state, actor, id) => getSnapshot(id, state));
+  });
   app.post(projectPath + '/memories', async req => update(req, 'revision.committed', state => {
     check(req.body?.expectedRevision === state.revision, 409, 'REVISION_CONFLICT', 'Refresh the project before adding a memory.', { revision: state.revision });
     return createEvent(state, req.body);
@@ -243,6 +366,8 @@ export async function createApp({ dataDir = resolve(process.env.EVERWHERE_DATA |
   });
   app.post(projectPath + '/navigate-anchor', async req => {
     check(!req.headers.authorization, 403, 'BROWSER_REQUIRED', 'Use the browser to select a reviewed destination here.');
+    const { actor, project } = scope(req);
+    await ensureMemoryTour(store, actor, project, dataDir);
     return update(req, 'session.changed', state => navigateAnchor(state, req.body ?? {}));
   });
   app.get(projectPath + '/search', async req => read(req, state => rank(state, String(req.query.q || '').slice(0, 4000), req.query.eventId)));
@@ -339,6 +464,9 @@ export async function createApp({ dataDir = resolve(process.env.EVERWHERE_DATA |
     return { ok: true, data: { revoked: true } };
   });
 
+  app.get(projectPath + '/local-library', async req => localLibrary(req, req.query.query ?? ''));
+  app.post(projectPath + '/local-library/import', async req => importLocalFiles(req, req.body));
+
   app.post(projectPath + '/capture/sessions', async req => update(req, 'capture.changed', state => startCapture(state, req.body ?? {})));
   app.post(projectPath + '/capture/sessions/:s/stop', async req => update(req, 'capture.changed', state => {
     const session = state.capture.sessions.find(item => item.id === req.params.s);
@@ -385,34 +513,7 @@ export async function createApp({ dataDir = resolve(process.env.EVERWHERE_DATA |
     check(!attribution || session.source === 'selected_file', 400, 'INVALID_ATTRIBUTION', 'Public-photo attribution belongs to a selected image.');
     const externalId = String(req.headers['x-capture-id'] || uid());
     check(externalId.length <= 128, 400, 'CAPTURE_ID', 'Invalid capture ID.');
-    const item = await ingest(bytes, { name: file.filename, audio: session.source === 'browser_audio',
-      keepLocation: session.locationMode === 'precise', dir: join(dataDir, 'projects', project) });
-    let retained = false;
-    try {
-      check(provenance === 'original' || item.mime.startsWith('image/'), 400, 'INVALID_PROVENANCE', 'Only images can be labeled imagined.');
-      if (provenance === 'imagined') Object.assign(item, { provenance, caption: ('Imagined reference · ' + item.caption).slice(0, 180) });
-      check(!attribution || item.mime.startsWith('image/'), 400, 'INVALID_ATTRIBUTION', 'Public-photo attribution belongs to a selected image.');
-      if (attribution) item.attribution = attribution;
-      return update(req, 'capture.changed', state => {
-        assertCapture(state, session.id);
-        const prior = state.capture.observations.find(entry => entry.sessionId === session.id && entry.externalId === externalId);
-        const existing = prior ? mediaById(state, prior.mediaId) : state.media.find(media => !media.revoked && media.hash === item.hash);
-        if (prior) check(existing?.hash === item.hash, 409, 'CAPTURE_CONFLICT', 'This capture ID refers to different content.');
-        if (existing) check(existing.provenance === item.provenance, 409, 'PROVENANCE_CONFLICT',
-          'This image is already classified differently. Keep its existing provenance, or withdraw it before reclassifying it.');
-        if (existing) check(digest(existing.attribution ?? null) === digest(item.attribution ?? null), 409,
-          'ATTRIBUTION_CONFLICT', 'This photo already has different source credits. Keep its existing credits, or withdraw it before uploading corrected credits.');
-        if (existing) return { media: cleanMedia(existing), observationId: prior?.id ?? null, duplicate: true };
-        Object.assign(item, { pending: true, captureGrant: session.grantId });
-        state.media.push(item);
-        const result = observe(state, { sessionId: session.id, externalId, source: session.source, kind: 'media', capturedAt: item.capturedAt,
-          location: null, mediaId: item.id });
-        retained = true;
-        return { ...result, media: cleanMedia(item) };
-      });
-    } finally {
-      if (!retained) await removeMedia(item);
-    }
+    return captureFile(req, session, { bytes, name: file.filename, externalId, provenance, attribution });
   });
 
   app.get(projectPath + '/sources/:id', async (req, reply) => {
@@ -551,6 +652,10 @@ export async function createApp({ dataDir = resolve(process.env.EVERWHERE_DATA |
     scope(req);
     store.touchPair(/^Bearer (\S+)$/i.exec(req.headers.authorization)[1]);
     const active = state => input.eventId || state.session.eventId;
+    if (['get_context', 'navigate_anchor'].includes(tool)) {
+      const { actor, project } = scope(req);
+      await ensureMemoryTour(store, actor, project, dataDir, input.eventId);
+    }
     const prepare = (type, payload) => update(req, null, (state, actor) => previewCommand(state, {
       type, targetId: active(state), payload: payload(state), expectedRevision: input.expectedRevision
     }, actor));
@@ -564,6 +669,13 @@ export async function createApp({ dataDir = resolve(process.env.EVERWHERE_DATA |
           ...(worldId && { worldId }), ...(nodeId && { nodeId }) })),
         jobs: state.jobs.slice(0, 5).map(({ id, status }) => ({ id, status }))
       }));
+      case 'list_local_media': return localLibrary(req, input.query ?? '');
+      case 'import_local_media': return importLocalFiles(req, { ...input, consent: true });
+      case 'create_memory': return update(req, 'revision.committed', state => {
+        const event = createEvent(state, input);
+        updateSession(state, { eventId: event.id, view: 'explore' });
+        return { ...event, message: `Created ${event.title}. Choose photos from your connected folder next.` };
+      });
       case 'retrieve_media': return read(req, state => rank(state, input.query, input.eventId));
       case 'select_event': return update(req, 'session.changed', state => updateSession(state, { eventId: resolveEvent(state, input.query).id }));
       case 'navigate_anchor': return update(req, 'session.changed', state => navigateAnchor(state, input));
@@ -611,8 +723,18 @@ export async function createApp({ dataDir = resolve(process.env.EVERWHERE_DATA |
         return job;
       });
       case 'get_capture_inbox': return read(req, inbox);
-      case 'preview_capture_link': return update(req, null, (state, actor) =>
-        capturePreview(state, input.observationId, { ...input, expectedRevision: state.revision }, actor));
+      case 'preview_capture_link': return update(req, null, (state, actor) => {
+        if (input.observationId) {
+          const observation = state.capture.observations.find(item => item.id === input.observationId);
+          const source = state.media.find(item => item.id === observation?.mediaId);
+          return capturePreview(state, input.observationId, { ...input, relation: source?.attribution ? 'reference' : 'depicts', expectedRevision: state.revision }, actor);
+        }
+        const source = mediaById(state, input.mediaId);
+        check(source && !source.pending, 404, 'SOURCE_NOT_FOUND', 'This reviewed source is unavailable.');
+        const command = { type: 'event.media.link', targetId: input.eventId, expectedRevision: state.revision,
+          payload: { mediaId: source.id, relation: source.attribution ? 'reference' : 'depicts' } };
+        return { ...previewCommand(state, command, actor), command };
+      });
       default: check(false, 404, 'TOOL_UNAVAILABLE', 'This voice action is unavailable.');
     }
   });

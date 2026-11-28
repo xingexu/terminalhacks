@@ -13,6 +13,80 @@
       }
     },
     {
+      "name": "create_memory",
+      "description": "Create and select a new private memory from a user-supplied title and optional place description. Save the returned id and pass it as eventId to import_local_media; do not reselect by title because titles can repeat. Then list_local_media and import the selected files. Ask for a place description if unknown. This does not reconstruct a past scene.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          },
+          "placeLabel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "list_local_media",
+      "description": "List supported photos and short videos in the one local folder already connected to this paired project. Optional query matches filenames only, not image contents. Read-only; returns stable file IDs, names and sizes. Cannot browse any other folder or arbitrary path. These are source photos, not Google panoramas.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 400
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "import_local_media",
+      "description": "Upload 1–12 selected file IDs from the already connected folder into this private project. Always pass the eventId returned by create_memory or confirmed in get_context. When the user asks to add these photos to that memory, confirm the selected files and destination once, then set linkToMemory:true: uploads and reviewed links complete before returning actual counts. Otherwise uploads stay in the review inbox. Keep keepLocation:false unless the user explicitly authorizes retaining embedded GPS. Existing linked files are skipped without duplicating. For later manual review, call preview_capture_link then confirm_change sequentially for each item using this eventId. After links complete call get_context for destinations. Never claim a plan uploaded photos or that public examples prove a personal visit.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 12,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "eventId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "linkToMemory": {
+            "type": "boolean",
+            "description": "True only after the user requests and confirms adding the selected files to this specific memory; commits those links in the same import."
+          },
+          "keepLocation": {
+            "type": "boolean",
+            "description": "Retain embedded GPS only with explicit permission. Defaults to false."
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
       "name": "retrieve_media",
       "description": "Find relevant authorized source media; no mutation.",
       "inputSchema": {
@@ -442,7 +516,7 @@
     },
     {
       "name": "preview_capture_link",
-      "description": "Preview linking one pending observation to an existing event; use confirm_change for commit.",
+      "description": "Preview adding a pending capture (observationId) or an already-reviewed authorized library source (mediaId) to an existing memory. Supply exactly one source identifier and the destination eventId. Confirm the returned exact preview with confirm_change before claiming the source was linked.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -455,13 +529,29 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 128
+          },
+          "mediaId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
           }
         },
         "required": [
-          "observationId",
           "eventId"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "observationId"
+            ]
+          },
+          {
+            "required": [
+              "mediaId"
+            ]
+          }
+        ]
       }
     },
     {
@@ -548,7 +638,7 @@
     },
     {
       "name": "camera_action",
-      "description": "Open the computer camera preview in the visible Everwhere browser, capture one photo after the user has reviewed the preview, or close the camera. Use action open before capture; browser camera permission and source consent remain required. Captured frames stay in the review inbox until preview_capture_link and confirm_change. A queued response is not proof of camera access or capture; inspect get_context cameraReceipt. The photo supplies a memory source, not a generated Google panorama. Never infer the displayed picture\u2019s original date or location from its new camera capture.",
+      "description": "Open the computer camera preview in the visible Everwhere browser, capture one photo after the user has reviewed the preview, or close the camera. Use action open before capture; browser camera permission and source consent remain required. Captured frames stay in the review inbox until preview_capture_link and confirm_change. A queued response is not proof of camera access or capture; inspect get_context cameraReceipt. The photo supplies a memory source, not a generated Google panorama. Never infer the displayed picture’s original date or location from its new camera capture.",
       "inputSchema": {
         "type": "object",
         "properties": {

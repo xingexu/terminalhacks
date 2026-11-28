@@ -109,7 +109,7 @@ test('invalid content and unsafe origins are refused without echoing the token',
 
 test('MCP stdio reads the private config on each call without a restart or leaking the token', async t => {
   const dataDir = await mkdtemp(join(tmpdir(), 'everwhere-mcp-config-api-'));
-  const app = await createApp({ dataDir, serveWeb: false });
+  const app = await createApp({ dataDir, serveWeb: false, legacyDemo: true });
   let requests = 0;
   app.addHook('onRequest', async () => { requests++; });
   t.after(async () => { await app.close(); await rm(dataDir, { recursive: true, force: true }); });

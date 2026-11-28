@@ -19,7 +19,7 @@ import { createStore } from '../apps/api/store.mjs';
 
 async function setup(t, configure) {
   const dir = await mkdtemp(join(tmpdir(), 'everwhere-test-'));
-  const app = await createApp({ dataDir: dir, serveWeb: false });
+  const app = await createApp({ dataDir: dir, serveWeb: false, legacyDemo: true });
   configure?.(app);
   t.after(async () => { await app.close(); await rm(dir, { recursive: true, force: true }); });
   const root = await app.listen({ port: 0, host: '127.0.0.1' });
@@ -227,7 +227,7 @@ test('MCP stdio exposes tools before setup and rejects missing or unsafe configu
     try {
       await client.connect(new StdioClientTransport({ command: process.execPath,
         args: [fileURLToPath(new URL('../apps/mcp/index.mjs', import.meta.url))], env: { ...base, ...env } }));
-      assert.equal((await client.listTools()).tools.length, 21);
+      assert.equal((await client.listTools()).tools.length, 24);
       const result = await client.callTool({ name: 'get_context', arguments: {} });
       assert.equal(result.isError, true);
       const data = JSON.parse(result.content[0].text);
@@ -266,7 +266,7 @@ test('MCP stdio uses the real API, applies a correction and recollection, and pu
   try {
     await client.connect(transport);
     const tools = await client.listTools();
-    assert.equal(tools.tools.length, 21);
+    assert.equal(tools.tools.length, 24);
     assert.deepEqual(manifest.tools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })),
       tools.tools.map(({ name, description, inputSchema }) => ({ name, description, inputSchema })));
     async function voice(name, args = {}, expectsError = false) {
