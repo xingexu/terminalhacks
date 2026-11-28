@@ -1,80 +1,73 @@
-# Everwhere — Mont-Tremblant demo
+# Everwhere — current demo runbook
 
-## Current build (November 28, 2026)
+## Status — November 28, 2026
 
-**Latest execution checkpoint — November 28, 2026.** This status supersedes the earlier GLB/procedural milestones in the historical documents. The integration lead verified **187 passing tests, typecheck and production build**; real browser panorama movement, source inspection, saved stop/heading reopening and the 390px layout passed. The user confirmed a native spoken turn worked. A real **640×480 camera preview opened with a browser receipt**, and a newly uploaded public sample photo was reviewed and attached to the same memory. Five synthetic camera lifecycle checks passed; these are not hardware or native-speech capture proof.
+**Current native VoiceOS microphone-to-action execution has not yet been tested.** The complete hands-free journey remains a rehearsal gate.
 
-**Still pending:** native broad “walk around Le Shack” navigation, native physical-photo capture, a reviewed spoken recollection/correction, and the complete timed rehearsal. Do not report the whole end-to-end goal as verified until those steps are observed. An earlier companion film is linked below; it predates the new website and current video brief.
+Shared checkpoint **`077e2ce` is pushed**. Integration lead checks: **211 tests, typecheck and production build passed**. Real configured MCP/browser navigation, Le Shack entrance/interior, turn/forward/stop receipts, folder import/linking, source inspection and authored stop/heading reopening were verified. These are not proof of current microphone-to-action routing. Deployment and submission remain unverified. See [acceptance matrix](ACCEPTANCE.md).
 
-The original one-hour sprint window was **11:51:38–12:51:38 America/Toronto**; native rehearsal gates remain open. The live experience uses Google Maps JavaScript Street View. Navigation arrows are disabled with supported controls; Google and photographer attribution remain visible. This replaces the rejected photo-box walking experiment. Panorama-to-panorama movement is accepted; this is not a continuous 3D reconstruction.
+## Product and scope
 
-The prepared memory is **Winter in Mont-Tremblant**. Its reviewed route has three stops: **Village terrace → Le Shack entrance → Inside Le Shack**, with return routes. Le Shack’s own published virtual tour supplies the real interior coverage. Reference images and public place context are not evidence of the user’s trip or its date.
+Everwhere connects photos and recollections to places you can revisit. The primary path is **Step Inside → simple local demo profile → My Memories → New Project → import from one connected Mont-Tremblant folder → explore → remember**. New Project creates a memory inside the same paired workspace. There is no community flow.
 
-### Integrated website
+The gallery includes fourteen sample destinations such as Mont-Tremblant, Banff, Kyoto and AMPM. The checked workspace also contained an added demo memory, making 15 visible cards. Main navigation is Explore, Remember, Watch and Create. Returning to the gallery does not automatically open a panorama.
 
-The team’s streamlined website from `origin/main` (`96f7c7d`, including the later logo/menu polish) is integrated with the existing API, capture/review and Street View/VoiceOS paths. Its single menu exposes **Explore, Remember, Watch and Create**; project settings live in the project switcher. Cached `universe` and `archive` requests resolve to Explore on both API and browser paths. Reload preserves the chosen source lens. The older Higgsfield generation UI was not restored.
+The main route is **Village terrace → Le Shack entrance → Inside Le Shack**, with return links. Le Shack's published virtual tour supplies the real interior. W/S follow available panorama connections, A/D turn, and dragging looks around. Panorama-position transitions are accepted; this is not a continuous generated world. Supported API options hide navigation arrows; **Google and photographer attribution remain visible**.
 
-### Run locally
+## Run locally
+
+Use the prepared browser profile, existing cookie and same data directory. Do not clear them or start another empty database during rehearsal.
 
 ```sh
 cd "/Users/tejasskaushik/Documents/ChatGPT/Terminal Hacks Hackathon/repo"
 npm run build
-EVERWHERE_DATA="$PWD/.data/terminal-hacks-demo" PORT=4173 npm start
+EVERWHERE_DATA="$PWD/.data/terminal-hacks-demo" \
+EVERWHERE_IMPORT_DIR="$PWD/.data/demo-import/Mont-Tremblant" \
+EVERWHERE_IMPORT_PROJECT=9d512541-45ce-4adf-8fcf-10f85ab65265 \
+PORT=4173 npm start
 ```
 
-Open `http://127.0.0.1:4173/p/193a740f-5e50-47d9-bddd-c9e9f7599dd3/explore` in the prepared browser profile. The prepared data is backed up in ignored `.data/terminal-hacks-demo` (SQLite quick_check passed). The browser needs its existing project cookie. The restricted Maps browser key is in ignored `apps/web/.env.local`; never paste it into a submission or commit it. Another computer needs its own configured key, allowed referrer, data and pairing.
+These folder/project values are for the prepared Mac only. If setting up another machine, connect one explicit folder/project as described in the [README](../README.md); do not guess the path or broaden access. Open `http://127.0.0.1:4173` and begin with Step Inside. The profile is a local demo name, not Google authentication.
 
-VoiceOS runs the absolute Node command pointing at `apps/mcp/index.mjs`. The private pairing configuration is read on every call. The current pairing expires **2:39:40 p.m. Toronto**; refresh pairing before the afternoon presentation. Restart VoiceOS after adapter/tool-schema changes and confirm refreshed custom actions if requested. Keep the intended demo tab visible: another open viewer can own voice commands.
+The restricted Maps browser key is in ignored `apps/web/.env.local`. Keep private data, keys and pairing tokens out of Git, screenshots and submissions. A different machine needs its own configured key/referrers, data, folder authorization and pairing.
 
-### Five-minute route
+## Rehearse the actual journey
 
-1. **Purpose and inputs (30s).** “Everwhere connects a memory’s photos and context to a place you can revisit by voice.” State that this demo uses public/generated references and Google’s current available imagery; personal dates remain unknown.
-2. **Capture and review (60s).** Open the computer camera through VoiceOS. Show a permitted photo, check the live preview, then capture it. Review the pending source and choose its memory before confirming. The camera is acquiring a source; it is not generating the Google panorama. If native camera capture has not passed rehearsal, use the visible camera controls and disclose that limitation.
-3. **Explore (90s).** Enter Village terrace. W/S follow connected panorama positions; A/D turn; drag to look. In VoiceOS, ask for a forward step, a turn and stop. “Walk around Le Shack” uses current available directions and reviewed destinations; 90° is a per-turn bound, not a fixed-view limit. Use the named entrance and interior controls, then return outside.
-4. **Sources and context (60s).** Open About this place and inspect the public reference. Show the newly reviewed camera image in the memory's Capture/library view. Add a presenter disclosure or real recollection using preview/confirm; never invent a personal memory. Linking a new photo attaches it to the memory; it does not regenerate Google's panorama or automatically add it to the existing route's source associations. Appending a photo/recollection leaves this imported route approved. Withdrawing one of its existing sources makes it unavailable; generated assets and films can also become stale when their dependencies change.
-5. **Persistence and close (60s).** Exit, reload and reopen. The authored stop and viewing direction persist; an arbitrary intermediate Google panorama is not promised to persist. Close with the working scope and next step.
+1. **Start and choose.** Step Inside, enter the demo name, browse My Memories, then choose New Project. Use a distinct title such as “Back to Mont-Tremblant” and place “Mont-Tremblant pedestrian village.” Keep the resulting Capture panel visible.
+2. **Import by speech.** Ask native VoiceOS: “Use the three photos in my connected Mont-Tremblant folder for this memory.” Confirm the selected files and destination once. The intended adapter path is `create_memory`/selected event → `list_local_media` → `import_local_media` with explicit event ID and `linkToMemory:true` after consent. Without linking, sources remain in the review inbox. Show actual counts; a duplicate retry is not a new upload. A response alone is not execution: verify the imported/linked result in the page.
+3. **Explore by speech.** Ask “Take me to Le Shack entrance,” then a small turn, forward and stop. Verify the intended tab visibly responds and receipts match the commands. “Le Shack” alone can be ambiguous; choose the offered entrance or interior explicitly. Open Inside Le Shack, then return outside. Do not promise unrestricted paths when coverage has no connection.
+4. **Inspect and remember.** Open the source evidence/credits. Ask VoiceOS to add a clearly disclosed demo recollection, for example “For this demo, remember: hot chocolate after skiing.” Review the actual proposed text, confirm it, and show the saved line in Remember. If demonstrating a correction, preview a small title correction, review old/new values, then confirm. Location/GPS corrections can intentionally invalidate derived scenes.
+5. **Save and reopen.** Exit the viewer, reload, reopen the same memory and show retained photos/recollection. Authored stop and heading persistence was checked; an arbitrary intermediate Google panorama is not promised to persist. Retain an uncut proof take as well as the edited presentation.
 
-### What has actually been checked
+Camera capture remains optional. A real camera preview and synthetic lifecycle tests passed previously, but physical-photo capture through native speech is unverified. It is not the primary demo input.
 
-- Live Google route and real interior rendered in the browser.
-- Keyboard turn and actual provider-panorama hop passed; authored stop/heading survived exit/reload/reopen.
-- Sources panel and linked source opened; 390px layout had no clipped controls and retained credits.
-- User confirmed native spoken turn worked after correcting the tab they were watching.
-- Real 640×480 browser camera preview and its receipt passed. A new credited public photo was uploaded, reviewed and saved. Five synthetic permission/retry/cleanup/late-resolution/ownership checks passed separately.
-- Broader native natural-language navigation, physical-photo capture/review, and a reviewed spoken write remain separate rehearsal gates until observed.
-- Integration lead verified 187 passing tests, typecheck and production build. These checks do not establish native speech or physical-photo capture.
+## What still needs proof
 
-### Sixty-second companion presentation
+- Current actual microphone input must execute import/navigation and visibly update the intended page.
+- Spoken recollection/correction preview and confirmation must save the intended text, followed by Remember/reload evidence. Isolated API/MCP tests passed, including persistence after app restart. A fresh browser recording also passed the current upload/review, entrance/interior, recollection confirmation and reload flow using mouse/keyboard.
+- Complete timed rehearsal and new 60-second recording remain pending. Native execution cannot be replaced by MCP injection or hidden manual actions in a sequence presented as voice-controlled.
 
-The earlier companion video is produced separately and is not part of this repository. It is a reference cut, not completion of the team’s latest nine-scene brief; it uses the previous UI and has no narration/music. The current brief requests skiing plus two still-unselected examples and a collaboration sequence. Record real working UI; label any generated or unsupported capability as a concept. On the prepared Mac, the finished file is `../research/everwhere/companion-film/everwhere-companion-60s.mp4` relative to this repository. Open it with:
+## Films
 
-```sh
-open "../research/everwhere/companion-film/everwhere-companion-60s.mp4"
-```
+**AMPM:** its separate Watch club walkthrough action plays a locally ready **147-second, 1080p** Higgsfield concept film with audio. Real playback and seeking beyond 80 seconds passed; no autoplay or burned-in title overlay. About this film and asset metadata preserve provenance. It depicts a fictional club and adults, not footage filmed inside AMPM. Its real exterior Street View remains a separate action. Full decode/audio headroom passed; subjective audio audition remains open.
 
-Its 60-second outline: sample photo and supplied location; review known place context; clearly labeled concept visuals; actual app navigation; VoiceOS command examples. The verified file is 1920×1080, 30fps H.264 with captions and a deliberately silent audio track. Generated footage must not be presented as a recording of working app behavior. Current actual-app footage shows keyboard and on-screen navigation; native speech is not shown.
+**60-second product video:** the earlier file `../research/everwhere/companion-film/everwhere-companion-60s.mp4` is a stale reference cut using older UI, labeled concept segments and deliberately silent audio. It does not record native VoiceOS execution. The new treatment is `../research/everwhere/DEMO-60-SECONDS.md` in the prepared Mac workspace, outside this repository; record the current app after native rehearsal passes. The club film does not replace this product demonstration.
 
-### Recovery and submission
+## Recovery
 
-No available path: turn or choose a reviewed destination. A blocked movement is not success. No Google coverage/network/key: show the readable error and retry or return. Wrong browser: return to the intended tab and reopen its scene. Source withdrawal and dependency invalidation must not be bypassed.
+No available connection: turn or choose a listed destination; a blocked movement is not success. No Google coverage/network/key: show the real error, retry or return. Wrong browser tab: return to the intended scene and confirm viewer ownership. Source withdrawal/dependency invalidation must not be bypassed.
 
-#### Pairing recovery before 2:39:40 p.m. Toronto
+### Pairing and native actions
 
-The relocated demo database retains the current pairing's **November 28, 2026, 2:39:40 p.m. Toronto hard expiry**. Calls update activity, not expiry. A replacement lasts two hours from creation and immediately revokes the old token.
+Inventory: **24 MCP actions**, manifest **v0.5.1**. The current token's expiry is **not verified in this runbook**. Check actual pairing status; do not assume the old recorded expiry is current.
 
-1. In the prepared browser/profile at the local project, open **Connect VoiceOS → Pairing settings → Replace pairing token** (or **Create pairing token** after expiry). Keep Everwhere running and keep the displayed token private.
-2. Update the configuration actually used by the native MCP process. This setup uses the private `~/.config/everwhere/voiceos.json` file when no explicit environment setup exists: preserve its `api` and `project`, replace its `token`, and keep the file owned by the user with mode `600`; its parent directory must not be group/world-writable. Do not put the token in Git, chat, screenshots or logs.
-3. If the native process has any of `EVERWHERE_API`, `EVERWHERE_PROJECT` or `EVERWHERE_PAIRING_TOKEN` configured, that environment configuration takes precedence over the file as one complete group. Update its token and retain the matching API/project there, then reload that native integration. Do not assume editing the fallback file overrides an old environment token.
-4. File-based token changes are read on the next tool call; they do not require an API-server restart. Adapter/tool-list changes do require reloading the native integration. Ask VoiceOS which memory is open, verify the intended project and updated bridge activity, then perform one visible turn and check its matching receipt in the intended tab. A successful context lookup alone is not movement proof.
+1. If pairing needs renewal, use the prepared project's **Connect VoiceOS → Pairing settings → Replace/Create pairing token**. Keep the token private.
+2. Update the configuration actually used by native MCP. With no explicit environment group, this is `~/.config/everwhere/voiceos.json`; preserve matching `api` and `project`, replace `token`, and retain file mode `600` and a private parent directory.
+3. If any of `EVERWHERE_API`, `EVERWHERE_PROJECT` or `EVERWHERE_PAIRING_TOKEN` is configured in the native process, the complete environment group takes precedence over the file. Update that authoritative setup rather than only the fallback file.
+4. File configuration is read on every call. Reload native VoiceOS after adapter/tool-schema changes and confirm refreshed actions if offered. A context lookup proves connectivity only; verify actual action execution and a visible browser result as well.
 
-The previously recorded official rules and schedule specify a working web app, a five-minute live demonstration without slides, and a 4 p.m. build end. Published judging dimensions include functionality, brief fit, live demonstration and six-hour scope; numerical weights are unknown. The user reports organizer permission for the existing repository and advance coding. Recheck organizer instructions before submitting. Deployment and external submission are not established by localhost tests. The implementation at `9da115f` was verified pushed to `codex/generation-sprint`; [PR #5](https://github.com/xingexu/terminalhacks/pull/5) is open against `main`, not merged.
+## Source and submission boundaries
 
-### Final integration check — November28,12:40 Toronto
+Photos and recollections attach to a memory; they do not regenerate Google's panoramas or prove a historical scene. Public samples do not establish a personal trip/date. Preserve source credits and unknown dates. Source inspection distinguishes originals, public references and generated samples. The fictional AMPM cover is not a documented attendee.
 
-The real browser accepted a new Ccheck7 public-reference photo with credits, previewed and confirmed its memory link, retained it after reload, rejected generic/ambiguous place descriptions, and opened Le Shack entrance from the supplied description. A clearly labeled demo note was previewed and confirmed through actual MCP; this was a tool-driven check, not native speech. Native Fable5.2 reviewed the merged viewer/camera lifecycle and found no blocking regression. The latest team UI is retained while the old external video-generation API pipeline is removed.
-
-### Website integration verification
-
-All four menu views, project settings, capture inputs, ambiguous/unknown place errors, entrance/interior/return, 320px and 390px layouts, source-lens persistence and recovery in all four views passed in actual Playwright-driven Chrome. Keyboard movement changed a real provider panorama and preserved the authored stop/heading on reopen. Direct paired MCP turn/forward/back/stop returned matching browser completion receipts; these were not spoken commands. Native Claude reviewed the merge; both findings (filter recovery and first-write legacy navigation preservation) are fixed and checked. Full suite: 187 tests; typecheck/build pass.
-
-The later team logo/animation polish is integrated. The active menu highlight now remeasures on viewport/font changes; actual browser checks cover 1440→390→320→1440 widths and confirm the walkthrough still fills the viewport.
+The previously recorded rules describe a working web app, five-minute live demonstration and 4 p.m. build cutoff; numerical judging weights are unknown. The user reports organizer permission for the existing repository/advance work. Check current organizer instructions before submission. A pushed commit and localhost tests do not establish deployment, merge or submission.
