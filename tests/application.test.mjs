@@ -43,6 +43,14 @@ async function setup(t) {
   return { dir, root, ...first, p, browser, request, snap: () => request(p + '/snapshot') };
 }
 
+test('new browser bootstrap uses the Mont Tremblant sample', async t => {
+  const { demo, snap } = await setup(t);
+  assert.equal(demo.title, 'Mont Tremblant');
+  const state = await snap();
+  assert.deepEqual(state.events.map(event => event.id), ['e-lake', 'e-cabin', 'e-trail']);
+  assert.equal(state.events[0].title, 'Place Saint-Bernard village');
+});
+
 test('scene generation requires a browser session before provider readiness checks', async t => {
   const { p, request } = await setup(t);
   const { token } = await request(p + '/pairing', { confirm: true });
@@ -232,8 +240,14 @@ test('MCP stdio uses the real API, applies a correction and recollection, and pu
       assert.equal(data._voiceos_glance.blocks.length, 2);
       return data;
     }
-    assert.equal((await voice('get_context')).data.event, 'Lago di Braies');
-    assert.ok(tools.tools.find(tool => tool.name === 'switch_view').inputSchema.properties.view.enum.includes('universe'));
+    assert.equal((await voice('get_context')).data.event, 'Place Saint-Bernard village');
+    const viewEnum = tools.tools.find(tool => tool.name === 'switch_view').inputSchema.properties.view.enum;
+    assert.ok(['universe', 'remember', 'explore', 'watch', 'create', 'archive', 'shared', 'community', 'generate']
+      .every(view => viewEnum.includes(view)));
+    for (const view of ['shared', 'community', 'generate']) {
+      await voice('switch_view', { view });
+      assert.equal((await snap()).session.view, view);
+    }
     await voice('switch_view', { view: 'universe' });
     assert.equal((await snap()).session.view, 'universe');
     assert.equal((await voice('get_context')).data.view, 'universe');
@@ -245,7 +259,7 @@ test('MCP stdio uses the real API, applies a correction and recollection, and pu
     await voice('navigate_anchor', { anchorId: 'a-boats' });
     const repeatedNavigationId = (await snap()).session.anchorNavigationId;
     assert.notEqual(repeatedNavigationId, navigation.anchorNavigationId);
-    await voice('select_event', { query: 'Lago di Braies' });
+    await voice('select_event', { query: 'Place Saint-Bernard village' });
     assert.equal((await snap()).session.anchorNavigationId, repeatedNavigationId);
     await voice('switch_view', { view: 'explore' });
     assert.equal((await snap()).session.view, 'explore');

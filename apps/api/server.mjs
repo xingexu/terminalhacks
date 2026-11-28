@@ -115,7 +115,7 @@ export async function createApp({ dataDir = resolve(process.env.EVERWHERE_DATA |
       identity = store.newBrowser();
       const secure = req.protocol === 'https' || req.headers['x-forwarded-proto'] === 'https';
       reply.header('Set-Cookie', 'ew_session=' + identity.token + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000' + (secure ? '; Secure' : ''));
-      store.create(identity.actor, 'The Dolomites', true);
+      store.create(identity.actor, 'Mont Tremblant', true);
     }
     return { ok: true, data: store.list(identity.actor) };
   });

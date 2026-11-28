@@ -11,7 +11,8 @@ export const validateObservation = ajv.compile(schema('capture-observation'));
 export const uid = () => randomUUID();
 export const now = () => new Date().toISOString();
 export const profiles = ['natural', 'nostalgic', 'documentary', 'vivid'];
-export const views = ['universe', 'explore', 'watch', 'create', 'remember', 'archive'];
+export const views = ['universe', 'explore', 'shared', 'community', 'generate', 'watch', 'create', 'remember', 'archive'];
+export const DEMO_SAMPLE_VERSION = 1;
 
 export class Problem extends Error {
   constructor(status, code, message, details = {}) {
@@ -34,32 +35,140 @@ export function digest(value) {
   return createHash('sha256').update(JSON.stringify(canonical(value))).digest('hex');
 }
 
-const demoEvents = [
+const legacyDemoTitle = 'The Dolomites';
+const legacyDemoEvents = [
   { id: 'e-lake', title: 'Lago di Braies', placeLabel: 'South Tyrol, Italy', startAt: '2024-10-12T10:00:00+02:00', story: 'The lake was still that morning. From the old boathouse, the mountains seemed to go on forever below the waterline.', gps: [46.694, 12.085], sourceIds: ['m-lake', 'm-boats'], tags: 'lake water harbor rowboats dock dolomites autumn' },
   { id: 'e-cabin', title: 'The mountain refuge', placeLabel: 'South Tyrol, Italy', startAt: '2024-10-13T16:00:00+02:00', story: 'After a long climb, we found a little wooden refuge tucked against the mountain.', gps: [46.675, 12.113], sourceIds: ['m-cabin'], tags: 'cabin coffee refuge dinner wood afternoon dolomites' },
   { id: 'e-trail', title: 'Sunrise at Tre Cime', placeLabel: 'Belluno, Italy', startAt: '2024-10-14T07:00:00+02:00', story: 'We set out before sunrise and reached the ridge as the first light found the peaks.', gps: [46.618, 12.303], sourceIds: ['m-trail'], tags: 'sunrise hike trail mountain dawn peaks dolomites' }
 ];
-const demoMedia = [
-  ['lake', 'From the lakeshore'],
-  ['boats', 'The old boathouse'],
-  ['cabin', 'A refuge in the mountains'],
-  ['trail', 'First light on the ridge']
+const legacyDemoMedia = [
+  { id: 'm-lake', caption: 'From the lakeshore', demoFile: 'lake.webp', hash: digest('lake') },
+  { id: 'm-boats', caption: 'The old boathouse', demoFile: 'boats.webp', hash: digest('boats') },
+  { id: 'm-cabin', caption: 'A refuge in the mountains', demoFile: 'cabin.webp', hash: digest('cabin') },
+  { id: 'm-trail', caption: 'First light on the ridge', demoFile: 'trail.webp', hash: digest('trail') }
 ];
+const legacyDemoAnchors = [
+  { id: 'a-lake', title: 'Lakeshore' },
+  { id: 'a-boats', title: 'Boathouse' },
+  { id: 'a-cabin', title: 'Refuge' },
+  { id: 'a-trail', title: 'Ridge' }
+];
+const demoEvents = [
+  { id: 'e-lake', title: 'Place Saint-Bernard village', placeLabel: 'Mont-Tremblant, Québec, Canada', startAt: '2025-01-18T15:00:00-05:00', story: 'We wandered through Place Saint-Bernard as snow settled over the village. The gondola rose above the rooftops, and the lights made the evening feel unhurried.', gps: [46.2142, -74.5859], sourceIds: ['m-lake', 'm-boats'], tags: 'Mont Tremblant Québec Place Saint-Bernard village snow gondola winter' },
+  { id: 'e-cabin', title: 'Après-ski in the village', placeLabel: 'Mont-Tremblant, Québec, Canada', startAt: '2025-01-19T18:00:00-05:00', story: 'After skiing, we warmed up in the village and watched the snow gather outside while the last lifts went quiet.', gps: [46.2135, -74.5867], sourceIds: ['m-cabin'], tags: 'Mont Tremblant Québec après-ski village winter evening' },
+  { id: 'e-trail', title: 'First tracks at Tremblant', placeLabel: 'Mont-Tremblant, Québec, Canada', startAt: '2025-01-20T07:30:00-05:00', story: 'We reached the lift early and carved the first tracks through fresh snow, with the Laurentians opening below us.', gps: [46.2332, -74.5557], sourceIds: ['m-trail'], tags: 'Mont Tremblant Québec skiing first tracks Laurentians snow winter' }
+];
+const demoMedia = [
+  { id: 'm-lake', caption: 'Place Saint-Bernard village', demoFile: 'tremblant-village.webp' },
+  { id: 'm-boats', caption: 'The gondola above the village', demoFile: 'tremblant-gondola.webp' },
+  { id: 'm-cabin', caption: 'Après-ski in the village', demoFile: 'tremblant-apres.webp' },
+  { id: 'm-trail', caption: 'First tracks at Tremblant', demoFile: 'tremblant-ski.webp' }
+];
+const demoAnchors = [
+  { id: 'a-lake', eventId: 'e-lake', sourceIds: ['m-lake'], title: 'Saint-Bernard village', position: [0, 0, 0] },
+  { id: 'a-boats', eventId: 'e-lake', sourceIds: ['m-boats'], title: 'Gondola', position: [1, 0, 0] },
+  { id: 'a-cabin', eventId: 'e-cabin', sourceIds: ['m-cabin'], title: 'Après-ski', position: [0, 0, 0] },
+  { id: 'a-trail', eventId: 'e-trail', sourceIds: ['m-trail'], title: 'First tracks', position: [0, 0, 0] }
+];
+const eventSampleFields = ['title', 'placeLabel', 'startAt', 'story', 'gps', 'tags'];
+const mediaCaptionFields = ['caption'];
+
+function hasLegacyFields(record, legacy, fields) {
+  return fields.some(field => Object.hasOwn(record, field) && digest(record[field]) === digest(legacy[field]));
+}
+
+function replaceLegacyFields(record, legacy, replacement, fields) {
+  let changed = false;
+  for (const field of fields) {
+    if (Object.hasOwn(record, field) && digest(record[field]) === digest(legacy[field]) &&
+        digest(record[field]) !== digest(replacement[field])) {
+      record[field] = structuredClone(replacement[field]);
+      changed = true;
+    }
+  }
+  return changed;
+}
+
+export function migrateDemoSample(state, storedTitle = state.title) {
+  if (state.demo !== true || Number(state.demoSampleVersion ?? 0) >= DEMO_SAMPLE_VERSION) return false;
+  const events = state.events ?? [];
+  const media = state.media ?? [];
+  const anchors = state.anchors ?? [];
+  const hasLegacySample = legacyDemoEvents.some(seed => {
+    const event = events.find(item => item.id === seed.id);
+    return event && hasLegacyFields(event, seed, eventSampleFields);
+  }) || legacyDemoMedia.some(seed => {
+    const item = media.find(entry => entry.id === seed.id);
+    return item?.provenance === 'imagined' && !item.revoked &&
+      (hasLegacyFields(item, seed, mediaCaptionFields) || (item.demoFile === seed.demoFile && item.hash === seed.hash));
+  }) || legacyDemoAnchors.some(seed => {
+    const anchor = anchors.find(item => item.id === seed.id);
+    return anchor && anchor.title === seed.title;
+  });
+  if (!hasLegacySample) return false;
+
+  let contentChanged = false;
+  for (let index = 0; index < legacyDemoEvents.length; index++) {
+    const legacy = legacyDemoEvents[index];
+    const event = events.find(item => item.id === legacy.id);
+    const replacement = demoEvents[index];
+    if (event && replaceLegacyFields(event, legacy, replacement, eventSampleFields)) {
+      event.version = (event.version ?? 0) + 1;
+      contentChanged = true;
+    }
+  }
+  for (let index = 0; index < legacyDemoMedia.length; index++) {
+    const legacy = legacyDemoMedia[index];
+    const item = media.find(entry => entry.id === legacy.id);
+    const replacement = demoMedia[index];
+    if (item?.provenance === 'imagined' && !item.revoked) {
+      if (replaceLegacyFields(item, legacy, replacement, mediaCaptionFields)) contentChanged = true;
+      if (item.demoFile === legacy.demoFile && item.hash === legacy.hash) {
+        if (item.demoFile !== replacement.demoFile) {
+          item.demoFile = replacement.demoFile;
+          contentChanged = true;
+        }
+        const hash = digest(replacement.demoFile);
+        if (item.hash !== hash) {
+          item.hash = hash;
+          contentChanged = true;
+        }
+      }
+    }
+  }
+  for (const legacy of legacyDemoAnchors) {
+    const anchor = anchors.find(item => item.id === legacy.id);
+    const replacement = demoAnchors.find(item => item.id === legacy.id);
+    if (anchor && anchor.title === legacy.title && anchor.title !== replacement.title) {
+      anchor.title = replacement.title;
+      contentChanged = true;
+    }
+  }
+
+  const projectTitle = state.title === legacyDemoTitle && storedTitle !== legacyDemoTitle
+    ? storedTitle : state.title === legacyDemoTitle ? 'Mont Tremblant' : state.title;
+  if (state.title !== projectTitle) {
+    state.title = projectTitle;
+    contentChanged = true;
+  }
+  state.demoSampleVersion = DEMO_SAMPLE_VERSION;
+  if (contentChanged) {
+    state.previews = {};
+    appendChange(state, 'Updated Mont Tremblant demo sample', null);
+    state.seq += 1;
+  }
+  return true;
+}
 
 export function createMemory(title, demo = false) {
   const events = demo ? demoEvents.map(event => ({ ...structuredClone(event), version: 0 })) : [];
-  const media = demo ? demoMedia.map(([name, caption]) => ({
-    id: 'm-' + name, mime: 'image/webp', caption, capturedAt: null, provenance: 'imagined',
-    demoFile: name + '.webp', hash: digest(name)
+  const media = demo ? demoMedia.map(item => ({
+    ...structuredClone(item), mime: 'image/webp', capturedAt: null, provenance: 'imagined',
+    hash: digest(item.demoFile)
   })) : [];
-  const anchors = demo ? [
-    { id: 'a-lake', eventId: 'e-lake', sourceIds: ['m-lake'], title: 'Lakeshore', position: [0, 0, 0] },
-    { id: 'a-boats', eventId: 'e-lake', sourceIds: ['m-boats'], title: 'Boathouse', position: [1, 0, 0] },
-    { id: 'a-cabin', eventId: 'e-cabin', sourceIds: ['m-cabin'], title: 'Refuge', position: [0, 0, 0] },
-    { id: 'a-trail', eventId: 'e-trail', sourceIds: ['m-trail'], title: 'Ridge', position: [0, 0, 0] }
-  ].map(anchor => ({ ...anchor, worldId: 'trail-' + anchor.eventId })) : [];
+  const anchors = demo ? demoAnchors.map(anchor => ({ ...structuredClone(anchor), worldId: 'trail-' + anchor.eventId })) : [];
   return {
-    title, demo, revision: 0, seq: 0, visualProfile: 'natural', events, media, anchors,
+    title, demo, ...(demo && { demoSampleVersion: DEMO_SAMPLE_VERSION }), revision: 0, seq: 0, visualProfile: 'natural', events, media, anchors,
     session: { eventId: events[0]?.id ?? null, anchorId: anchors[0]?.id ?? null, view: 'explore', lens: demo ? 'all' : 'originals' },
     recollections: [], history: [], changes: [], requests: {}, previews: {}, jobs: [], worlds: [],
     capture: { sessions: [], observations: [] }
@@ -104,7 +213,7 @@ export function invalidateJobs(state) {
       world.approved = false;
     }
   }
-  for (const job of state.jobs) {
+  for (const job of state.jobs ?? []) {
     if (!['queued', 'running', 'ready'].includes(job.status)) continue;
     if (job.inputHash !== digest(eventDependencies(state, job.eventId, job.lens))) {
       job.status = 'stale';

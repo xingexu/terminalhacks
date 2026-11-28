@@ -3,7 +3,7 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { EventEmitter } from 'node:events';
-import { createMemory, digest, requireCondition, uid } from '../../packages/runtime/memory.mjs';
+import { createMemory, digest, migrateDemoSample, requireCondition, uid } from '../../packages/runtime/memory.mjs';
 
 export function createStore(dir) {
   mkdirSync(dir, { recursive: true, mode: 0o700 });
@@ -32,6 +32,19 @@ export function createStore(dir) {
   const saveProject = db.prepare('UPDATE projects SET title = ?, state = ? WHERE id = ? AND actor = ?');
   const insertProject = db.prepare('INSERT INTO projects VALUES (?, ?, ?, ?)');
   const decode = row => row && JSON.parse(row.state);
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    for (const row of db.prepare('SELECT id, actor, title, state FROM projects ORDER BY rowid').all()) {
+      const state = decode(row);
+      if (migrateDemoSample(state, row.title)) {
+        saveProject.run(state.title, JSON.stringify(state), row.id, row.actor);
+      }
+    }
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
 
   const store = {
     newBrowser() {
