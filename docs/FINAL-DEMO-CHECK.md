@@ -10,4 +10,4 @@
 
 ## Remaining rehearsal boundaries
 
-Actual native microphone-to-action routing and the complete spoken recollection sequence have not been freshly verified in this final pass. MCP execution is not a substitute for this speech check. No deployed environment or submission was verified. The project uses curated photographic Street View positions, not reconstruction of the past from an uploaded photograph.
+Update at 15:49 Toronto: final native-voice film verified as documented in [DEMO.md](DEMO.md). The recorded Le Shack request/result is now verified, while the complete spoken import/movement/recollection sequence remains open. MCP execution is not a substitute for this speech check. No deployed environment was verified. The later preliminary submission was confirmed by the form receipt; see the runbook. The project uses curated photographic Street View positions, not reconstruction of the past from an uploaded photograph.

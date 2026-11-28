@@ -4,9 +4,9 @@
 
 ## Status — November 28, 2026
 
-**The user confirmed a native VoiceOS turn worked.** The complete spoken import, walk and recollection journey remains a rehearsal gate. Stay on the prepared guest demo profile; signing in or out changes the active account and requires re-pairing VoiceOS.
+**A real user-recorded native VoiceOS request and Le Shack navigation are now included in the final film.** The earlier native turn was also user-confirmed. The complete spoken import, walk and recollection journey remains a rehearsal gate. Stay on the prepared guest demo profile; signing in or out changes the active account and requires re-pairing VoiceOS.
 
-PR #8 (`69bb449`) is integrated on `codex/generation-sprint`. Integration lead checks: **215 tests, typecheck and production build passed**. Real configured MCP/browser navigation, Le Shack entrance/interior, turn/forward/stop receipts, folder import/linking, source inspection and authored stop/heading reopening were verified. These are not proof of current microphone-to-action routing. Deployment and submission remain unverified. See [acceptance matrix](ACCEPTANCE.md).
+PR #8 (`69bb449`) is integrated on `codex/generation-sprint`. Integration lead checks: **215 tests, typecheck and production build passed**. Real configured MCP/browser navigation, Le Shack entrance/interior, turn/forward/stop receipts, folder import/linking, source inspection and authored stop/heading reopening were verified. These are not proof of current microphone-to-action routing. The preliminary submission is confirmed below; deployment remains unverified. See [acceptance matrix](ACCEPTANCE.md).
 
 ## Product and scope
 
@@ -45,15 +45,17 @@ Camera capture remains optional. A real camera preview and synthetic lifecycle t
 
 ## What still needs proof
 
-- Current actual microphone input must execute import/navigation and visibly update the intended page.
+- Native spoken folder import and the complete forward/back/turn/stop sequence still need a single verified rehearsal. The recorded Le Shack request and resulting view are verified as a subset.
 - Spoken recollection/correction preview and confirmation must save the intended text, followed by Remember/reload evidence. Isolated API/MCP tests passed, including persistence after app restart. A fresh browser recording also passed the current upload/review, entrance/interior, recollection confirmation and reload flow using mouse/keyboard.
-- Complete native timed rehearsal remains pending. A current 60-second manual-control cut is ready below; native execution cannot be replaced by MCP injection or hidden manual actions in a sequence presented as voice-controlled.
+- Complete native timed rehearsal remains pending. A current 60-second cut includes real native speech and navigation below; native execution cannot be replaced by MCP injection or hidden manual actions in a sequence presented as voice-controlled.
 
 ## Films
 
 **AMPM:** its separate Watch club walkthrough action plays a locally ready **147-second, 1080p** Higgsfield concept film with audio. Real playback and seeking beyond 80 seconds passed; no autoplay or burned-in title overlay. About this film and asset metadata preserve provenance. It depicts a fictional club and adults, not footage filmed inside AMPM. Its real exterior Street View remains a separate action. Full decode/audio headroom passed; subjective audio audition remains open.
 
-**Final 60-second product video:** `../research/everwhere/demo-final-60s/Everwhere-Demo-60s.mp4`, also delivered to `~/Downloads/Everwhere-Demo-60s.mp4`. Exactly 60.000 seconds, 1920×1080, 30fps, H.264/AAC; ElevenLabs narration and captions. It shows the PR8 UI, actual three-photo MCP import, gallery and Le Shack, plus one 10-second AI skiing concept. Closing credits identify the edited VoiceOS notch/replies and generated ski sequence; it is not a recording of native VoiceOS speech. Browser playback, 19 seek points, ending, captions, full decode and continuous audio passed. Local transcription verified the revised narration and exact closing line; Mont-Tremblant recognition differed, so its pronunciation merits human audition. Subjective human audio audition remains open. The older `demo-current-film` and `companion-film` cuts are superseded.
+**Final 60-second product video:** `../research/everwhere/demo-final-60s/Everwhere-Demo-60s.mp4`, also delivered to `~/Downloads/Everwhere-Demo-60s.mp4`. Finished at 15:49 Toronto: exactly 60.000 seconds, 1920×1080, 30fps, H.264/AAC, 50,020,103 bytes. SHA-256: `a1b2294c0f1ec6dc99ae4db765fefa42e38a9d7656777f6663b63a9c453995fa`. The 25–42s section contains the user's real recorded command, native VoiceOS notch, Le Shack arrival and interior from the same recording. Processing waits are shortened. The separate import animation remains an editorial recreation over actual MCP import results; the 10-second ski sequence is generated. These distinctions are disclosed in the closing credits. Full decode, continuous audio, source speech boundaries/clipping, captions and independent actual Chrome playback/seeks/60s ending passed. Evidence: `../research/everwhere/pr8-capture/revision2/NATIVE-FINAL-QA.md`. Full subjective human audio audition remains open. Earlier cuts are superseded.
+
+The final MP4 was uploaded in the Terminal X26 preliminary submission form. **Submission confirmed:** after the user submitted, the browser showed “Your response has been recorded.” Team: Tenfold; group B. No live product URL was included. The form specifies one submission per team, maximum 60 seconds/100 MB, due 16:00 Toronto; the user's target is 15:57.
 
 The Home waveform button uses **browser dictation**. Native VoiceOS uses the Mac shortcut and the paired MCP integration. Do not describe the browser microphone button as a native VoiceOS action.
 
