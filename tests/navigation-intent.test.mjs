@@ -49,5 +49,24 @@ test('a delayed browser anchor acknowledgement does not open the viewer after ex
 test('acknowledgement consumption does not swallow a different requested anchor', () => {
   const pending = new Set(['a1']);
   assert.equal(consumeBrowserAcknowledgement({ id: 'voice', anchorId: 'a2', eventId: 'e1' }, pending), false);
-  assert.equal(pending.has('a1'), true);
+  assert.equal(pending.size, 0);
+});
+
+test('a coalesced browser acknowledgement cannot swallow a later voice request to its anchor', () => {
+  const pending = new Set(['a1']);
+  const initial = observeNavigation(null, snapshot());
+  const different = observeNavigation(initial.cursor, snapshot('voice-b', {
+    session: { anchorNavigationId: 'voice-b', anchorId: 'a2', eventId: 'e1' },
+    anchors: [{ id: 'a1', eventId: 'e1' }, { id: 'a2', eventId: 'e1' }]
+  }));
+  assert.equal(consumeBrowserAcknowledgement(different.request, pending), false, 'voice B still opens');
+  const returnToA = observeNavigation(different.cursor, snapshot('voice-a'));
+  assert.equal(consumeBrowserAcknowledgement(returnToA.request, pending), false, 'later voice A opens after its old browser acknowledgement was coalesced away');
+});
+
+test('a matching acknowledgement also clears older coalesced pending anchors', () => {
+  const pending = new Set(['a1', 'a2']);
+  assert.equal(consumeBrowserAcknowledgement({ id: 'browser-b', anchorId: 'a2', eventId: 'e1' }, pending), true);
+  assert.equal(pending.size, 0);
+  assert.equal(consumeBrowserAcknowledgement({ id: 'voice-a', anchorId: 'a1', eventId: 'e1' }, pending), false);
 });

@@ -61,3 +61,7 @@ npm run build
 ```
 
 See [acceptance status](docs/ACCEPTANCE.md) for exactly what was verified. Native speech, physical camera capture, local execution, deployment and submission are separate checks. This repository contains the app, not the separately produced companion film or video-generation production files.
+
+## Club film
+
+The AMPM sample includes **Watch club walkthrough** alongside its separate exterior place view. This plays a 2:27, 1080p Higgsfield concept film with audio, native playback controls and no burned-in text. It depicts a fictional club and adults, not the real venue interior. Provenance is available under About this film and in `apps/web/public/assets/ampm-club/metadata.json`. The player is hidden when the asset is unavailable.

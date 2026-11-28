@@ -98,9 +98,9 @@ export function Timeline({ state, event, actions }: { state: Snapshot; event?: M
   </section>;
 }
 
-export function Explore({ state, event, actions, navigationRequest, consumeNavigation, galleryRequest }: {
+export function Explore({ state, event, actions, navigationRequest, consumeNavigation, galleryRequest, openClubFilm }: {
   state: Snapshot; event?: Memory; actions: ViewActions; navigationRequest: NavigationRequest | null;
-  consumeNavigation: (id: string) => void; galleryRequest: number;
+  consumeNavigation: (id: string) => void; galleryRequest: number; openClubFilm?: () => void;
 }) {
   const [openedEvent, setOpenedEvent] = useState<string | null>(null);
   const [entered, setEntered] = useState(false);
@@ -142,7 +142,8 @@ export function Explore({ state, event, actions, navigationRequest, consumeNavig
     if (!await actions.select({ eventId: memory.id, view: 'explore', lens: 'all' })) return;
     const available = state.worlds.filter(item => item.eventId === memory.id && item.approved && item.status !== 'stale' && item.sourceIds.every(id => memory.sourceIds.includes(id)));
     const destination = available.filter(item => item.format === 'tour' && item.tour?.liveStreetView).at(-1) ?? available.filter(item => item.format === 'glb').at(-1);
-    setOpenedEvent(memory.id); setEntered(false); setShowStory(false); setSpatial(destination?.id ?? null);
+    setOpenedEvent(memory.id); setEntered(false); setShowStory(false);
+    setSpatial(memory.sampleDestination === 'ampm' && openClubFilm ? null : destination?.id ?? null);
   };
   const saveBrowserAnchor = async (anchorId: string) => {
     requestedTourAnchors.current.add(anchorId);
@@ -255,6 +256,7 @@ export function Explore({ state, event, actions, navigationRequest, consumeNavig
           <h2>{event.title}</h2>
           <div className="hero-location"><MapPin size={15} /> {event.placeLabel}{anchor && <><span className="dot-separator" /> {anchor.title}</>}</div>
           <div className="button-row">
+            {event.sampleDestination === 'ampm' && state.session.lens === 'all' && openClubFilm && <button className="btn hero-cta" onClick={openClubFilm}><Film size={17} /> Watch club walkthrough</button>}
             {walkableWorld ? <button className="btn hero-cta" onClick={() => setSpatial(walkableWorld.id)}><Compass size={17} /> {walkableWorld.tour?.liveStreetView ? 'Explore this place' : 'Enter memory world'} <ArrowRight size={16} /></button> : photos.length > 0 ? <button className="btn hero-cta" onClick={openAlbum}><Compass size={17} /> Open photo album <ArrowRight size={16} /></button> :
               <button className="btn hero-cta" onClick={actions.openCapture}><Camera size={16} /> Add photos</button>}
             {walkableWorld && photos.length > 0 && <button className="btn compact" onClick={openAlbum}>Open photo album</button>}

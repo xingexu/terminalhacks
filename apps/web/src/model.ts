@@ -4,7 +4,7 @@ export type View = 'universe' | 'explore' | 'watch' | 'create' | 'remember' | 'a
 export type Lens = 'all' | 'originals';
 export type Profile = 'natural' | 'nostalgic' | 'documentary' | 'vivid';
 export type Project = { id: string; title: string; demo: boolean };
-export type Memory = { id: string; title: string; startAt: string | null; placeLabel: string; sourceIds: string[]; story: string; gps: [number, number] | null };
+export type Memory = { id: string; title: string; startAt: string | null; placeLabel: string; sourceIds: string[]; story: string; gps: [number, number] | null; sampleDestination?: string };
 export type Source = { id: string; mime: string; caption: string; provenance: 'original' | 'imagined'; capturedAt: string | null; capturedLocal?: string | null; gps?: [number, number] | null;
   attribution?: { kind: 'public_reference'; title: string | null; creator: string; sourceUrl: string; license: string; licenseUrl: string; reportedDate: string | null; dateNote: string } };
 export type Anchor = { id: string; worldId: string; eventId: string; title: string; sourceIds: string[]; position: [number, number, number]; nodeId?: string };

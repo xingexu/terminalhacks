@@ -6,7 +6,11 @@ export type NavigationRequest = { id: string; eventId: string; anchorId: string 
 // Browser navigation is applied at the time of the click. Its later server
 // acknowledgement must not act as a new command after the user has exited.
 export function consumeBrowserAcknowledgement(request: NavigationRequest, pendingAnchors: Set<string>): boolean {
-  return pendingAnchors.delete(request.anchorId);
+  const acknowledgement = pendingAnchors.has(request.anchorId);
+  // Snapshots can coalesce earlier acknowledgements. Once a newer navigation is
+  // observed, retaining their anchors would swallow a future voice request.
+  pendingAnchors.clear();
+  return acknowledgement;
 }
 
 // A saved viewpoint describes where to resume. Only a new request, observed after

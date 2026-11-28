@@ -17,6 +17,7 @@ import { Tour, type TourAction } from './onboarding';
 import { VoicePanel } from './voice';
 import { Generation } from './generation';
 import { Capture } from './capture';
+import { ClubFilm, useClubFilmAvailable } from './club-film';
 import { art, AsciiArt, AsciiSpinner } from './ascii';
 import { ackCamera, ackFailed, claimCameraAction, isOwnCameraAction, useCameraViewer } from './camera-action';
 import { AtlasMark, Create, Explore, NarrationPreview, Remember, Watch, type ViewActions } from './views';
@@ -33,7 +34,7 @@ const nav = [
 ] as const;
 
 type Dialog =
-  { kind: 'library' | 'settings' | 'voice' | 'capture' | 'memory' | 'recollection' | 'correction' | 'help' | 'world' | 'generation' } |
+  { kind: 'library' | 'settings' | 'voice' | 'capture' | 'memory' | 'recollection' | 'correction' | 'help' | 'world' | 'generation' | 'club-film' } |
   { kind: 'source'; sourceId: string } |
   { kind: 'confirm'; proposal: Proposal; revision: number; command?: Command; film?: boolean; fromCapture?: string };
 
@@ -331,6 +332,7 @@ function App() {
   const tabs = useRef<HTMLElement>(null);
   const base = '/projects/' + project;
   const current = state?.events.find(item => item.id === state.session.eventId) ?? state?.events[0];
+  const clubFilmAvailable = useClubFilmAvailable(Boolean(state?.events.some(item => item.sampleDestination === 'ampm')));
   const source = dialog?.kind === 'source' ? state?.media.find(item => item.id === dialog.sourceId) : undefined;
   const staleConfirmation = !!state && dialog?.kind === 'confirm' && (state.revision !== dialog.revision ||
     (!!dialog.fromCapture && !items.some(item => item.id === dialog.fromCapture)) ||
@@ -440,7 +442,7 @@ function App() {
     if (observed.request) {
       setNavigationRequest(observed.request);
       setTour(null);
-      setDialog(current => current && ['capture', 'voice', 'source'].includes(current.kind) ? null : current);
+      setDialog(current => current && ['capture', 'voice', 'source', 'club-film'].includes(current.kind) ? null : current);
     }
   }, [state]);
 
@@ -504,7 +506,7 @@ function App() {
       .then(sent => { if (!sent) setNotice(ackFailed); });
   }, [cameraAction?.id, cameraViewer?.id, captureShown, base]);
 
-  const show = (kind: Extract<Dialog, { kind: 'library' | 'settings' | 'voice' | 'capture' | 'memory' | 'recollection' | 'correction' | 'help' | 'world' | 'generation' }>['kind']) => setDialog({ kind });
+  const show = (kind: Exclude<Dialog['kind'], 'source' | 'confirm'>) => setDialog({ kind });
   const dismiss = () => {
     committing.current = null;
     setDialog(null);
@@ -569,7 +571,7 @@ function App() {
   const sectionTitles: Record<Dialog['kind'], string> = {
     library: 'Projects', settings: 'Project settings', voice: 'Connect VoiceOS', capture: 'Capture memory',
     memory: 'New Project', recollection: 'Add a recollection', correction: 'Correct memory',
-    help: 'Welcome to Everwhere', source: 'Source evidence', confirm: 'Review change', world: 'Import memory scene', generation: 'Generate memory world'
+    help: 'Welcome to Everwhere', source: 'Source evidence', confirm: 'Review change', world: 'Import memory scene', generation: 'Generate memory world', 'club-film': 'Club walkthrough'
   };
   if (!profile) return <DemoProfile onContinue={name => {
     try { localStorage.setItem(demoProfileKey, name); } catch { /* A session-only profile still works when storage is unavailable. */ }
@@ -607,7 +609,8 @@ function App() {
         {state.session.lens === 'originals' && <div className="notice lens-notice" role="status"><Fingerprint size={18} /><div><strong>Originals only is on</strong>
           <p>{hiddenByLens > 0 ? `${hiddenByLens} illustrated or imagined ${hiddenByLens === 1 ? 'picture is' : 'pictures are'} hidden.` : 'Only original sources are shown. Reconstructed worlds are hidden.'}</p></div>
           <button className="btn compact" onClick={() => select({ lens: 'all' })}>Show all pictures</button></div>}
-        {screen === 'explore' && <Explore state={state} event={current} actions={actions} navigationRequest={navigationRequest} consumeNavigation={consumeNavigation} galleryRequest={galleryRequest} />}
+        {screen === 'explore' && <Explore state={state} event={current} actions={actions} navigationRequest={navigationRequest} consumeNavigation={consumeNavigation} galleryRequest={galleryRequest}
+          openClubFilm={clubFilmAvailable ? () => show('club-film') : undefined} />}
         {screen === 'watch' && <Watch state={state} event={current} actions={actions} />}
         {screen === 'create' && <Create state={state} event={current} actions={actions} />}
         {screen === 'remember' && <Remember state={state} event={current} actions={actions} />}
@@ -615,7 +618,8 @@ function App() {
     </main>
     {tour !== null && <Tour step={tour} setStep={setTour} close={() => setTour(null)} view={screen} paused={!!dialog} ready={!!state} go={openView} run={runTour} />}
     {notice && <aside className="toast" role="status">{notice}<button className="icon-btn" onClick={() => setNotice('')} aria-label="Dismiss message"><X size={17} /></button></aside>}
-    {dialog && (dialog.kind !== 'source' || source) && <Modal key={captureOpen ? 'capture' : dialog.kind} title={sectionTitles[dialog.kind]} onClose={dismiss} wide={captureOpen || dialog.kind === 'source' || dialog.kind === 'generation'}>
+    {dialog && (dialog.kind !== 'source' || source) && <Modal key={captureOpen ? 'capture' : dialog.kind} title={sectionTitles[dialog.kind]} onClose={dismiss} wide={captureOpen || dialog.kind === 'source' || dialog.kind === 'generation' || dialog.kind === 'club-film'}>
+      {dialog.kind === 'club-film' && clubFilmAvailable && <ClubFilm />}
       {dialog.kind === 'library' && <><p className="muted">Open a project or start a private collection.</p>
         <div className="library-list">{projects.map(item => <button className="workspace-project" key={item.id} onClick={() => { if (item.id !== project) chooseProject(item.id); dismiss(); }}>
           <span className="project-icon"><Images size={17} /></span><span><strong>{item.title}</strong><small>{item.demo ? 'Sample project' : 'Private project'}</small></span><ChevronRight size={17} /></button>)}</div>
