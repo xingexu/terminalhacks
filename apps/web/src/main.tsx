@@ -319,7 +319,6 @@ function App() {
     if (previousView.current === 'generate' && activeView !== 'generate') setGenerationSeed(null);
     previousView.current = activeView;
   }, [activeView]);
-  useEffect(() => { setGenerationSeed(null); }, [state?.session.eventId]);
   useEffect(() => {
     const bar = tabs.current;
     const active = bar?.querySelector<HTMLElement>('.active');
@@ -429,7 +428,7 @@ function App() {
         {screen === 'remember' && <Remember state={state} event={current} actions={actions} />}
         <section hidden={screen !== 'shared'}><Collections key={project + '-shared'} kind="shared" onGenerate={seed => { setGenerationSeed(seed); openView('generate'); }} /></section>
         <section hidden={screen !== 'community'}><Collections key={project + '-community'} kind="community" onGenerate={seed => { setGenerationSeed(seed); openView('generate'); }} /></section>
-        {screen === 'generate' && <MemoryGenerator key={project + ':' + current?.id + ':' + (generationSeed?.title ?? 'personal')} state={state} event={current} seed={generationSeed}
+        {screen === 'generate' && <MemoryGenerator key={project + ':' + (generationSeed?.title ?? current?.id ?? 'personal')} state={state} event={current} seed={generationSeed}
           onUpload={() => show('capture')} onVoiceSetup={() => show('voice')} onReturn={() => openView(generationSeed?.returnView ?? 'explore')} />}
       </div>}
     </main>
