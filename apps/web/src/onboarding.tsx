@@ -22,7 +22,6 @@ const stops: Stop[] = [
   { title: 'Browse with friends', text: 'Click Shared Memories. Each card shows who contributed to that moment.', target: 'nav:Shared Memories', label: 'Shared Memories' },
   { title: 'See the game from another seat', text: 'Click the Raptors memory at the start of the grid. You can also say “Open the NBA game.”', target: '.memory-grid .memory-tile:first-child', label: 'the Raptors memory', view: 'watch', demoOnly: true },
   { title: 'Switch perspectives', text: 'Click another thumbnail below the photo, or say “Next perspective.” To leave the viewer, say “Close memory.”', target: '.gallery-strip button[aria-pressed="false"]', label: 'a perspective thumbnail', view: 'watch', viewer: true, demoOnly: true },
-  { title: 'Explore Community', text: 'Click Community to see the public collection. The wedding is the first memory. Say “Open the wedding” to see it from a guest’s seat.', target: 'nav:Community', label: 'Community' },
   { title: 'Connect VoiceOS on your Mac', text: 'Open VoiceOS setup here. Under “Pair this project,” click Create pairing token and copy the three fields into Everwhere’s configuration in VoiceOS. Use your Agent Mode shortcut to ask “What memory is open?”', target: '', label: 'Open VoiceOS setup', action: 'setup', view: 'explore' }
 ];
 

@@ -8,7 +8,7 @@ export function spokenText(value: string) {
 
 const destinations: Record<string, View> = {
   home: 'explore', 'my memories': 'remember', 'personal memories': 'remember',
-  'shared memories': 'watch', 'friends memories': 'watch', community: 'create', 'community memories': 'create'
+  'shared memories': 'watch', 'friends memories': 'watch'
 };
 const positions = ['first','second','third','fourth','fifth','sixth','seventh','eighth','ninth','tenth','eleventh','twelfth'];
 const numbers = ['one','two','three','four','five','six','seven','eight','nine','ten','eleven','twelve'];

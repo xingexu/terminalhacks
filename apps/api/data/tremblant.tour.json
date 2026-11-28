@@ -1,0 +1,102 @@
+{
+  "version": "everwhere-tour-1",
+  "title": "Mont-Tremblant \u00b7 Le Shack",
+  "startNodeId": "terrace",
+  "nodes": [
+    {
+      "id": "terrace",
+      "title": "Village terrace",
+      "description": "Snow on the terrace, with the pedestrian village beside you.",
+      "projection": "streetview",
+      "streetView": {
+        "lat": 46.2136359289828,
+        "lng": -74.58522717800734,
+        "heading": 276,
+        "pitch": 0,
+        "panoId": "CAoSHENJQUJJaEFYZWxOZXNJeXAxZzBzNlhYWElLbFk."
+      },
+      "sourceIds": [
+        "memory-photo"
+      ],
+      "links": [
+        {
+          "to": "entrance",
+          "label": "Le Shack entrance",
+          "kind": "walk"
+        }
+      ],
+      "facts": [
+        {
+          "text": "Le Shack publishes a virtual tour of its Mont-Tremblant restaurant.",
+          "url": "https://www.leshack.com/visite-virtuelle"
+        }
+      ],
+      "streetViewUrl": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=46.2136359289828,-74.58522717800734"
+    },
+    {
+      "id": "entrance",
+      "title": "Le Shack entrance",
+      "description": "The restaurant doorway in the village. Enter using the named destination.",
+      "projection": "streetview",
+      "streetView": {
+        "lat": 46.213650583522984,
+        "lng": -74.5852326920217,
+        "heading": 290.815636,
+        "pitch": 0,
+        "panoId": "CAoSHENJQUJJaERteWQ4X2c2QmZJODEtdzNsYnd0bW8."
+      },
+      "sourceIds": [
+        "memory-photo"
+      ],
+      "links": [
+        {
+          "to": "inside",
+          "label": "Enter Le Shack",
+          "kind": "door"
+        },
+        {
+          "to": "terrace",
+          "label": "Return to terrace",
+          "kind": "walk"
+        }
+      ],
+      "facts": [
+        {
+          "text": "Le Shack publishes a virtual tour of its Mont-Tremblant restaurant.",
+          "url": "https://www.leshack.com/visite-virtuelle"
+        }
+      ],
+      "streetViewUrl": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=46.213650583522984,-74.5852326920217"
+    },
+    {
+      "id": "inside",
+      "title": "Inside Le Shack",
+      "description": "A real restaurant interior available in the connected Street View tour.",
+      "projection": "streetview",
+      "streetView": {
+        "lat": 46.21369771339974,
+        "lng": -74.58526354358285,
+        "heading": 316.456398,
+        "pitch": 0,
+        "panoId": "CAoSHENJQUJJaEJRZ0xpVTlVZEpObEhNT0IxTEY1NXA."
+      },
+      "sourceIds": [
+        "memory-photo"
+      ],
+      "links": [
+        {
+          "to": "entrance",
+          "label": "Return outside",
+          "kind": "door"
+        }
+      ],
+      "facts": [
+        {
+          "text": "Le Shack publishes a virtual tour of its Mont-Tremblant restaurant.",
+          "url": "https://www.leshack.com/visite-virtuelle"
+        }
+      ],
+      "streetViewUrl": "https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=46.21369771339974,-74.58526354358285"
+    }
+  ]
+}

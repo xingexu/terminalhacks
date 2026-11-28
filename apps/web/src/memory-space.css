@@ -236,3 +236,8 @@
 .modal .camera-roll {width:100%;display:grid;gap:12px;}
 .modal .camera-roll > button:first-child {display:none;}
 .modal .camera-roll-panel {position:static;transform:none;width:100%;box-shadow:none;}
+
+.workspace-quick-actions { display:flex; justify-content:center; gap:12px; padding:0 20px 32px; flex-wrap:wrap; }
+.memory-space .view-explore { width:min(1320px,calc(100% - 40px)); margin:24px auto; }
+.memory-space .voice-home + .workspace-quick-actions { margin-top:-32px; position:relative; }
+@media(max-width:700px) { .memory-space .menu-actions .btn { padding:8px; font-size:12px; } .memory-space .menubar { flex-wrap:wrap; } }

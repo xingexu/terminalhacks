@@ -55,6 +55,11 @@ test('registering preserves the guest project, rotates the browser session, and 
   assert.deepEqual(signedOut.json().data, { account: null });
   await request(path, { cookie: signedIn, status: 401 });
   await request(path, { cookie: cookieFrom(signedOut), status: 404 });
+  const signedOutProjects = (await request('/bootstrap', { cookie: cookieFrom(signedOut) })).json().data;
+  assert.equal(signedOutProjects.length, 1);
+  assert.equal(signedOutProjects[0].title, 'My Memories');
+  const signedOutGallery = (await request('/projects/' + signedOutProjects[0].id + '/snapshot', { cookie: cookieFrom(signedOut) })).json().data;
+  assert.equal(signedOutGallery.events.length, 14);
   const newDevice = await request('/auth/login', { body: credentials });
   const otherDevice = await request('/auth/login', { body: credentials });
   await request('/auth/logout', { cookie: cookieFrom(newDevice), body: {} });
@@ -66,6 +71,10 @@ test('login restores the account workspace and sign-out returns to this browserâ
   const registered = await request('/auth/register', { body: credentials });
   const accountCookie = cookieFrom(registered);
   const accountProject = (await request('/bootstrap', { cookie: accountCookie })).json().data[0];
+  assert.equal(accountProject.title, 'My Memories');
+  const accountGallery = (await request('/projects/' + accountProject.id + '/snapshot', { cookie: accountCookie })).json().data;
+  assert.equal(accountGallery.events.length, 14);
+  assert.deepEqual((await request('/bootstrap', { cookie: accountCookie })).json().data.map(project => project.id), [accountProject.id]);
   const guest = await request('/bootstrap');
   const guestProject = guest.json().data[0];
   const guestCookie = cookieFrom(guest);

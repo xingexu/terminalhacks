@@ -822,7 +822,7 @@ h1, h2, h3, p, blockquote { margin: 0; }
   .search-bar > svg { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .app-frame *, .app-frame *::before, .app-frame *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
+  .app-frame, .app-frame *, .app-frame *::before, .app-frame *::after { scroll-behavior: auto !important; transition: none !important; animation: none !important; }
   .hero.is-entered .hero-img:not(.hero-reveal) { transform: none; }
   .hero-reveal, .film-reveal, .media-reveal {
     mask-image: radial-gradient(circle 75px at 50% 50%, #000 0%, #000 26%, transparent 100%);

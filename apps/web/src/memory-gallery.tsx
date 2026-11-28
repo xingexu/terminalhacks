@@ -4,22 +4,15 @@ import { displayDate, sourceURL, type Snapshot } from './model';
 
 export type GallerySection = 'remember' | 'watch' | 'create';
 type GalleryPicture = {
+  sourceId?: string;
   image: string;
   caption: string;
-  credit?: { url: string; name: string };
+  credit?: { url: string; name: string; license?: string; licenseUrl?: string };
 };
-export type GalleryCard = { title: string; image: string; detail: string; story?: string; pictures?: GalleryPicture[] };
+export type GalleryCard = { eventId?: string; title: string; image: string; detail: string; story?: string; pictures?: GalleryPicture[] };
 const file = (name: string) => '/landing/gallery/' + name + '.jpg';
 const landscape = (name: string) => '/landing/photos/' + name + '.webp';
 const documentaryPhotos = new Set(["pov-camera", "pov-friends", "pov-crowd", "pov-hacking", "pov-eggs", "pov-noodles", "pov-snow", "wedding-dance", "event-potluck", "event-short-run", "event-cafe-repair", "event-maker", "event-jam", "event-market", "event-vegetables", "event-grill", "event-game-jam", "event-street-band", "event-boardgames", "event-bookshop"]);
-export const montTremblant: GalleryCard = {
-  title: 'Our ski trip to Mont-Tremblant', image: file('tremblant-slope'), detail: '', story: 'We kept pointing out our last run on the ride back up.',
-  pictures: [
-    { image: file('tremblant-slope'), caption: 'The south face' },
-    { image: file('tremblant-gondola'), caption: 'Above the village on the Cabriolet' },
-    { image: file('tremblant-autumn'), caption: 'Back for the fall colours' }
-  ]
-};
 const nbaGame: GalleryCard = {
   title: 'Watching the Raptors with Jack', image: file('nba-upper-bowl'), detail: 'Jack · Jazz · Krish', story: 'Jack sent me his view from behind the basket at halftime.',
   pictures: [
@@ -32,18 +25,6 @@ const wedding: GalleryCard = {
   title: 'At Maya and Leo’s wedding', image: file('wedding-dance'), detail: 'The first dance', story: 'We could barely hear the music over everyone cheering for them.',
   pictures: [{ image: file('wedding-dance'), caption: 'The first dance from our table' }]
 };
-const personalSamples: GalleryCard[] = [
-  { title: 'My first week at work', image: file('pov-desk'), detail: 'Nov 21', story: "I saved a photo of the screen the first time my code went live." },
-  { title: 'Flying home for reading week', image: file('pov-boarding'), detail: 'Nov 17', story: "I had the window seat and watched for our neighbourhood on the way down." },
-  { title: 'Breakfast at my usual diner', image: file('pov-eggs'), detail: 'Nov 15', story: "I always order the same thing when I get this table." },
-  { title: 'Filling the last page of my notebook', image: file('pov-camera'), detail: 'Nov 14', story: "I took a picture of this page so I could read it on the way home." },
-  { title: 'Hiking behind my friends', image: file('pov-climb'), detail: 'Oct 19', story: "I was a few steps behind when everyone stopped to check the trail." },
-  { title: 'Getting our printer working', image: file('pov-hacking'), detail: 'Oct 10', story: "I took this when the little screen finally lit up." },
-  { title: 'Waking up to snow at the cabin', image: file('pov-snow'), detail: 'Aug 12', story: "I took this on our last morning before we packed the car." },
-  { title: 'Making pasta on Sunday', image: file('pasta'), detail: 'Jul 20', story: "There was enough left in the pan for one more bowl." },
-  { title: 'Picking a book after class', image: file('event-bookshop'), detail: 'Jun 14', story: "I was meant to pick one book and ended up staying an hour." },
-  { title: 'Waiting for my train', image: file('rail'), detail: 'May 11', story: "I stayed on the platform to watch it pull in." }
-];
 const sharedSamples: GalleryCard[] = [
   { title: 'Pulling an all-nighter at the hackathon', image: file('pov-hands'), detail: 'Krish · Tejass', story: "Our whole team ended up around the same laptop that night." },
   { title: 'Getting ramen after our demo', image: file('pov-noodles'), detail: 'Jack · Diana', story: "We were still talking about the demo when the bowls arrived." },
@@ -85,20 +66,28 @@ const community: GalleryCard[] = [wedding,
 
 export function galleryCards(section: GallerySection, state: Snapshot): GalleryCard[] {
   if (section === 'create') return community;
-  const memories = state.events.filter(e => !state.demo || !['e-lake','e-cabin','e-trail'].includes(e.id));
-  const originals = memories.map(e => {
-    const pictures = state.media.filter(s => e.sourceIds.includes(s.id) && s.mime.startsWith('image/')).map(s=>({image:sourceURL(state.projectId,s.id),caption:s.caption}));
-    return {title:e.title, story:e.story?.trim(), detail:e.startAt ? displayDate(e.startAt,true) : '', image:pictures[0]?.image || landscape('stars'),pictures};
+  const media = new Map(state.media.map(source => [source.id, source]));
+  const originals: GalleryCard[] = state.events.map(e => {
+    const pictures: GalleryPicture[] = [...new Set(e.sourceIds)].flatMap(id => {
+      const source = media.get(id);
+      if (!source?.mime.startsWith('image/')) return [];
+      const attribution = source.attribution;
+      return [{
+        sourceId: source.id, image: sourceURL(state.projectId, source.id), caption: source.caption,
+        ...(attribution && { credit: {
+          url: attribution.sourceUrl, name: attribution.creator,
+          license: attribution.license, licenseUrl: attribution.licenseUrl
+        } })
+      }];
+    });
+    const referenceMemory = !!e.sampleDestination || pictures.some(picture => !!picture.credit);
+    return {eventId:e.id, title:e.title, story:referenceMemory ? undefined : e.story?.trim(), detail:referenceMemory ? e.placeLabel : e.startAt ? displayDate(e.startAt,true) : e.placeLabel, image:pictures[0]?.image || landscape('stars'),pictures};
   });
-  const shared = originals.flatMap((card,i) => {
-    const memory = memories[i];
-    const names = [...new Set(state.recollections.filter(r=>r.eventId === memory.id).map(r=>r.contributor))];
+  if (section === 'remember') return originals;
+  const shared = originals.flatMap(card => {
+    const names = [...new Set(state.recollections.filter(r=>r.eventId === card.eventId).map(r=>r.contributor))];
     return names.length ? [{...card,detail:names.join(' · ')}] : [];
   });
-  if (section === 'remember') {
-    if (!state.demo) return originals;
-    return [montTremblant, ...originals, ...personalSamples.slice(0,Math.max(0,10-originals.length))];
-  }
   return state.demo ? [nbaGame, ...shared, ...sharedSamples] : shared;
 }
 
@@ -108,7 +97,7 @@ export function MemoryGallery({section,state,open,add}: {section:GallerySection;
     {section === 'watch' && !cards.length && <p className="gallery-empty">Memories with contributions will appear here.</p>}
     <div className="memory-grid">{cards.map((card,i) => {
       const body = <><img src={card.image} alt="" loading={i < 6 ? 'eager' : 'lazy'}/><span className="tile-caption">{section !== 'create' && card.detail && <small>{card.detail}</small>}<strong>{card.title}</strong>{card.story && <span className="tile-story">{card.story}</span>}</span></>;
-      return <button className="memory-tile" key={i} onClick={()=>open(card)}>{body}</button>;
+      return <button className="memory-tile" key={card.eventId ? 'event:' + card.eventId : 'sample:' + card.title + ':' + card.image} aria-label={'Open ' + card.title} onClick={()=>open(card)}>{body}</button>;
     })}
     {section === 'remember' && <button className="memory-tile new-tile" onClick={add} aria-label="Build a new memory"><Plus size={32}/><span>New memory</span></button>}</div></section>;
 }
@@ -147,7 +136,6 @@ export function GalleryDetail({card,index:controlledIndex,onIndexChange}: {card:
     {pictures.length > 1 && <div className="gallery-strip" role="group" aria-label="Perspectives">{pictures.map((p,i)=><button key={p.image} aria-label={p.caption} title={p.caption} aria-pressed={index===i} onClick={()=>selectPicture(i)}><img src={p.image} alt=""/></button>)}</div>}
     {card === nbaGame && <small>Photo preview · Drag to look around</small>}
     {documentaryPhotos.has(photoKey) && <small><a href={'/landing/gallery/photo-credits.html#'+photoKey} target="_blank" rel="noreferrer">Photographer and licence</a></small>}
-    {picture.credit && <small><a href={picture.credit.url} target="_blank" rel="noreferrer">Photo by {picture.credit.name}</a><a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noreferrer">CC BY 2.0</a></small>}
-    {card === montTremblant && <small><a href={'https://commons.wikimedia.org/wiki/File:'+['Mont-Tremblant_ski_hill_South_Face.jpg','Mont-Tremblant_Resort_village_from_the_Cabriolet_gondola.jpg','Fall_Colors_of_Mont_Tremblant.jpg'][index]} target="_blank" rel="noreferrer">Photo credits · Wikimedia Commons</a></small>}
+    {picture.credit && <small><a href={picture.credit.url} target="_blank" rel="noreferrer">Photo by {picture.credit.name}</a>{picture.credit.licenseUrl ? <a href={picture.credit.licenseUrl} target="_blank" rel="noreferrer">{picture.credit.license || 'Licence'}</a> : card === nbaGame && <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noreferrer">CC BY 2.0</a>}</small>}
   </div>;
 }

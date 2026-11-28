@@ -31,7 +31,7 @@ const examples: Partial<Record<View, string>> = {
   explore: 'Create a memory called Sunday morning',
   watch: 'Open the NBA game',
   remember: 'Open Mont-Tremblant',
-  create: 'Open the wedding'
+  create: 'Open Mont-Tremblant'
 };
 
 export function VoiceHome({ home, section, exampleCommand, galleryHost, base, command }: VoiceProps) {
@@ -224,7 +224,7 @@ export function VoiceHome({ home, section, exampleCommand, galleryHost, base, co
     <span role="status">{status}</span>
   </div>;
   if (!onStage) {
-    const dock = <section className="voice-dock" data-mic={mic} aria-label="VoiceOS">
+    const dock = <section className="voice-dock" data-mic={mic} aria-label="Browser dictation">
       <div className="voice-dock-row">
         <button type="button" className="voice-dock-mic" aria-label={micLabel} aria-pressed={mic !== 'off'} onClick={toggle}>
           <AudioLines size={19} aria-hidden="true" /><span>{voiceState}</span>
@@ -236,13 +236,13 @@ export function VoiceHome({ home, section, exampleCommand, galleryHost, base, co
     </section>;
     return galleryHost ? createPortal(dock, galleryHost) : dock;
   }
-  return <section className="voice-home" data-mic={mic} aria-label="VoiceOS">
+  return <section className="voice-home" data-mic={mic} aria-label="Browser dictation">
     <h1>Build a memory</h1>
     <button type="button" className="voice-wave" aria-label={micLabel} aria-pressed={mic !== 'off'} onClick={toggle}><canvas ref={canvas} /></button>
     <button type="button" className="voice-caption" aria-label={micLabel} aria-pressed={mic !== 'off'} onClick={toggle}>
       <AudioLines size={18} aria-hidden="true" />{voiceState}
     </button>
-    <span className="voice-byline">Built using VoiceOS</span>
+    <span className="voice-byline">Browser dictation · VoiceOS uses your Mac shortcut</span>
     {feedback}
   </section>;
 }

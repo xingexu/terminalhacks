@@ -4,11 +4,105 @@
   "tools": [
     {
       "name": "get_context",
-      "description": "Read active project, event, revision and pending jobs.",
+      "description": "Read the active project, event, live Street View movement options and reviewed route stops/anchors. navigation.instructions explains how to complete a multi-step walk-around request using repeated move_player calls and named navigate_anchor destinations. Current link availability is short-lived; refresh between steps.",
       "inputSchema": {
         "type": "object",
         "properties": {},
         "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_memory",
+      "description": "Create and select a new private memory from a user-supplied title and optional place description. Save the returned id and pass it as eventId to import_local_media; do not reselect by title because titles can repeat. Then list_local_media and import the selected files. Ask for a place description if unknown. This does not reconstruct a past scene. For retry-safe creation, first get_context and send expectedRevision with a new requestId; reuse both unchanged on retries.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180,
+            "pattern": "\\S"
+          },
+          "placeLabel": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 180,
+            "pattern": "\\S"
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Current project revision from get_context; provide together with requestId for a retry-safe creation."
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Unique request UUID, reused with the same title, place and revision on retries."
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false,
+        "dependencies": {
+          "requestId": [
+            "expectedRevision"
+          ],
+          "expectedRevision": [
+            "requestId"
+          ]
+        }
+      }
+    },
+    {
+      "name": "list_local_media",
+      "description": "List supported photos and short videos in the one local folder already connected to this paired project. Optional query matches filenames only, not image contents. Read-only; returns stable file IDs, names and sizes. Cannot browse any other folder or arbitrary path. These are source photos, not Google panoramas.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string",
+            "maxLength": 400
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "import_local_media",
+      "description": "Upload 1\u201312 selected file IDs from the already connected folder into this private project. Always pass the eventId returned by create_memory or confirmed in get_context. When the user asks to add these photos to that memory, confirm the selected files and destination once, then set linkToMemory:true: uploads and reviewed links complete before returning actual counts. Otherwise uploads stay in the review inbox. Keep keepLocation:false unless the user explicitly authorizes retaining embedded GPS. Existing linked files are skipped without duplicating. For later manual review, call preview_capture_link then confirm_change sequentially for each item using this eventId. After links complete call get_context for destinations. Never claim a plan uploaded photos or that public examples prove a personal visit.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "ids": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 12,
+            "uniqueItems": true,
+            "items": {
+              "type": "string",
+              "pattern": "^[a-f0-9]{64}$"
+            }
+          },
+          "eventId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "linkToMemory": {
+            "type": "boolean",
+            "description": "True only after the user requests and confirms adding the selected files to this specific memory; commits those links in the same import."
+          },
+          "keepLocation": {
+            "type": "boolean",
+            "description": "Retain embedded GPS only with explicit permission. Defaults to false."
+          }
+        },
+        "required": [
+          "ids"
+        ],
         "additionalProperties": false
       }
     },
@@ -55,7 +149,7 @@
     },
     {
       "name": "navigate_anchor",
-      "description": "Move active viewer to confirmed anchor.",
+      "description": "Select a reviewed destination in the active memory by anchorId OR by a user-supplied place description in query. Query matching uses authored stop titles/descriptions with explicit lexical evidence, not image vision. Ambiguous/no-match descriptions return candidates without changing the selection. Use this after linking a camera photo and recording its supplied description; the photo does not generate Google imagery. Selection is not confirmed arrival: the browser must load the destination.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -63,17 +157,70 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 128
+          },
+          "query": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 2000
+          }
+        },
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "anchorId"
+            ]
+          },
+          {
+            "required": [
+              "query"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "move_player",
+      "description": "Move or turn in the currently open Everwhere scene. Call directly for forward/backward, left/right path, turn_left/turn_right, or stop; no context lookup is required. Omit worldId to target the active browser viewer. Street View follows available linked panoramas; GLB scenes use continuous walking. A new command replaces the prior one. The MCP adapter briefly waits for the matching browser receipt. Report completed, blocked or stopped only when the returned receipt confirms it; a queued response remains unconfirmed. Describe the actual result to the user, not a plan. get_context movementReceipt also reports the observed browser outcome. For a named destination or restaurant interior, look up its reviewed anchor in get_context and use navigate_anchor; do not invent an enter direction or unavailable coverage. The 90-degree limit applies per turn only; repeated separate turns and moves are supported. For walk-around requests, use get_context navigation instructions and available directions, perform a short sequence one acknowledged step at a time, and reassess. Do not describe the experience as a fixed photograph or refuse a route merely because a single turn is bounded.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "worldId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "direction": {
+            "enum": [
+              "forward",
+              "backward",
+              "left",
+              "right",
+              "turn_left",
+              "turn_right",
+              "stop"
+            ]
+          },
+          "durationSeconds": {
+            "type": "number",
+            "minimum": 0.1,
+            "maximum": 5
+          },
+          "degrees": {
+            "type": "number",
+            "minimum": 1,
+            "maximum": 90
           }
         },
         "required": [
-          "anchorId"
+          "direction"
         ],
         "additionalProperties": false
       }
     },
     {
       "name": "switch_view",
-      "description": "Open a section of Everwhere. Use explore for Home, remember for My Memories, watch for Shared Memories, and create for Community. For a specific gallery tile or perspective use navigate_gallery.",
+      "description": "Open a section of Everwhere. Use explore for Home, remember for My Memories, watch for Shared Memories, or create for advanced memory creation. For a specific gallery tile or perspective use navigate_gallery.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -96,7 +243,7 @@
     },
     {
       "name": "navigate_gallery",
-      "description": "Navigate the photo galleries in an open, paired Everwhere browser. To open a memory, provide its visible title or its one-based tile position. Supply a section if the user specifies one. To change perspectives or close the viewer, send only the action. This sends a navigation request without changing memory content. For Camera roll, use camera_roll to bring up the photo selection panel; only the user can choose personal photos.",
+      "description": "Navigate the photo galleries in an open, paired Everwhere browser. To open a memory, provide its visible title or its one-based tile position. Supply a section if the user specifies one. To change perspectives or close the viewer, send only the action. This sends a navigation request without changing memory content. Use camera_roll to open the photo selection panel in Home. For automatic uploads from the already connected folder, use list_local_media and import_local_media.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -115,10 +262,9 @@
             "type": "string",
             "enum": [
               "remember",
-              "watch",
-              "create"
+              "watch"
             ],
-            "description": "Optional gallery for open: remember is My Memories, watch is Shared Memories, create is Community."
+            "description": "Optional gallery for open: remember is My Memories and watch is Shared Memories."
           },
           "title": {
             "type": "string",
@@ -172,38 +318,6 @@
             "maxProperties": 1
           }
         ]
-      }
-    },
-    {
-      "name": "create_memory",
-      "description": "Create a new personal memory only when the user explicitly asks to build a named memory. Get the current revision from get_context first. Reuse the same request ID, title, and revision on retries. This creates an empty memory ready for photos.",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "title": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 180,
-            "pattern": "\\S",
-            "description": "The name given by the user."
-          },
-          "expectedRevision": {
-            "type": "integer",
-            "minimum": 0,
-            "description": "The project revision from get_context."
-          },
-          "requestId": {
-            "type": "string",
-            "format": "uuid",
-            "description": "A unique UUID for this request, retained across retries."
-          }
-        },
-        "required": [
-          "title",
-          "expectedRevision",
-          "requestId"
-        ],
-        "additionalProperties": false
       }
     },
     {
@@ -322,6 +436,31 @@
                 "type": "string",
                 "minLength": 1,
                 "maxLength": 4000
+              },
+              "gps": {
+                "anyOf": [
+                  {
+                    "type": "null"
+                  },
+                  {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 2,
+                    "items": [
+                      {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90
+                      },
+                      {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180
+                      }
+                    ],
+                    "additionalItems": false
+                  }
+                ]
               }
             },
             "required": [],
@@ -476,7 +615,7 @@
     },
     {
       "name": "preview_capture_link",
-      "description": "Preview linking one pending observation to an existing event; use confirm_command for commit.",
+      "description": "Preview adding a pending capture (observationId) or an already-reviewed authorized library source (mediaId) to an existing memory. Supply exactly one source identifier and the destination eventId. Confirm the returned exact preview with confirm_change before claiming the source was linked.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -489,11 +628,129 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 128
+          },
+          "mediaId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
           }
         },
         "required": [
-          "observationId",
           "eventId"
+        ],
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "required": [
+              "observationId"
+            ]
+          },
+          {
+            "required": [
+              "mediaId"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "get_scene_evidence",
+      "description": "Read linked photo timestamps, coordinates, reviewed recollections, place context, suggestions and uncertainties for a scene. No external request.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          }
+        },
+        "required": [],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "research_place",
+      "description": "With explicit user consent, query Wikipedia for the memory place using approximate coordinates or a place query. Sends no photos or recollection text. Returns cited background, not evidence of the historical event.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "consent": {
+            "const": true
+          }
+        },
+        "required": [
+          "expectedRevision",
+          "consent"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "preview_memory_world",
+      "description": "Preview an imagined procedural world from approved original photos, timestamps, place and recollections. Read get_scene_evidence first, explain uncertainties and selected environment/season; ask user to confirm the returned preview with confirm_change. Not a measured reconstruction.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "eventId": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 128
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "environment": {
+            "enum": [
+              "mountain",
+              "coast",
+              "forest",
+              "urban",
+              "open"
+            ]
+          },
+          "season": {
+            "enum": [
+              "green",
+              "snow",
+              "autumn"
+            ]
+          }
+        },
+        "required": [
+          "expectedRevision",
+          "environment",
+          "season"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "camera_action",
+      "description": "Open the computer camera preview in the visible Everwhere browser, capture one photo after the user has reviewed the preview, or close the camera. Use action open before capture; browser camera permission and source consent remain required. Captured frames stay in the review inbox until preview_capture_link and confirm_change. A queued response is not proof of camera access or capture; inspect get_context cameraReceipt. The photo supplies a memory source, not a generated Google panorama. Never infer the displayed picture\u2019s original date or location from its new camera capture.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "enum": [
+              "open",
+              "capture",
+              "close"
+            ]
+          }
+        },
+        "required": [
+          "action"
         ],
         "additionalProperties": false
       }

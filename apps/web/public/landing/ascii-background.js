@@ -350,7 +350,7 @@
     destination = link.href;
     document.documentElement.dataset.leaving = 'true';
     if (!photo || !glyphWidth || reducedMotion.matches) return navigate();
-    const vanishDuration = 1100;
+    const vanishDuration = 2400;
     exitTimer = setTimeout(navigate, vanishDuration + 250);
     const bounds = link.getBoundingClientRect();
     const x = event.detail ? event.clientX : bounds.left + bounds.width / 2;

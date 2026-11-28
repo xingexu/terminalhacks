@@ -3,7 +3,7 @@ import type { ComponentType } from 'react';
 import { AccountControl } from './account';
 
 const accountRoot = createRoot(document.getElementById('landing-account')!);
-accountRoot.render(<AccountControl avatarSrc="/landing/icons/koala.webp" autoRegisterAfterMs={5000} onSessionChange={(_account, action) => {
+accountRoot.render(<AccountControl avatarSrc="/landing/icons/koala.webp" onSessionChange={(_account, action) => {
   localStorage.setItem('everwhere-auth-change', crypto.randomUUID());
   location.assign(action === 'logout' ? '/' : '/app?tour=0');
 }} />);

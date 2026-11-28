@@ -1,0 +1,126 @@
+{
+  "title": "Imagined club walkthrough",
+  "createdAt": "2026-11-28T19:10:10.021205+00:00",
+  "provenance": "imagined",
+  "provider": "Higgsfield",
+  "model": "Kling 4.0",
+  "description": "Five AI-generated shots of a fictional nightclub and fictional adult guests, assembled as a prerecorded walkthrough for the AMPM memory.",
+  "realVenueReconstruction": false,
+  "interactiveWorld": false,
+  "venueContext": {
+    "name": "AMPM Toronto",
+    "address": "1566 Queen Street West, Toronto",
+    "officialUrl": "https://www.ampmtoronto.com/pages/ampm",
+    "note": "The film does not document or reconstruct the actual AMPM interior. Its exterior Street View is separate."
+  },
+  "overlays": {
+    "burnedIn": false,
+    "decision": "User explicitly requested a clean video with no disclosure or title overlay. Generation provenance is retained in this metadata and should accompany presentation."
+  },
+  "sources": [
+    {
+      "clip": "clip-01.mp4",
+      "originalFilename": "hf_20261128_185638_a2698104-ace1-4de6-babe-2867b43d118c.mp4",
+      "mediaAssetId": "a2698104-ace1-4de6-babe-2867b43d118c",
+      "generationJobId": null,
+      "sha256": "f7d869e67ab285c08a512ebb344061c48c55260fb05bdaba26f62dc9ce5abeb7"
+    },
+    {
+      "clip": "clip-02.mp4",
+      "originalFilename": "hf_20261128_185654_acb29db3-12bd-40c4-b5cc-0cfcc4911c72.mp4",
+      "mediaAssetId": "acb29db3-12bd-40c4-b5cc-0cfcc4911c72",
+      "generationJobId": null,
+      "sha256": "d6b3ee6e8f82ed28d2b1736c055b8acfe76f33ff44afa191d2d436784a9a5f40"
+    },
+    {
+      "clip": "clip-03.mp4",
+      "originalFilename": "hf_20261128_185711_035e11ff-da51-471b-8c8e-c474f5d19480.mp4",
+      "mediaAssetId": "035e11ff-da51-471b-8c8e-c474f5d19480",
+      "generationJobId": null,
+      "sha256": "de0216313594cc1b4bc54dffcefbecc19904f21b33ce8b7a02d557d01445cc7f"
+    },
+    {
+      "clip": "clip-04.mp4",
+      "originalFilename": "hf_20261128_185755_5d4e8bb5-960c-413c-a45d-beca43d3471d.mp4",
+      "mediaAssetId": "5d4e8bb5-960c-413c-a45d-beca43d3471d",
+      "generationJobId": null,
+      "sha256": "e642471b6963d6645cc1078276fab86c32886a3a301bc2b18dd7bac52ca66f4b"
+    },
+    {
+      "clip": "clip-05.mp4",
+      "originalFilename": "hf_20261128_185809_b0aadbba-d5c1-4563-8b74-d3835c52b7f8.mp4",
+      "mediaAssetId": "b0aadbba-d5c1-4563-8b74-d3835c52b7f8",
+      "generationJobId": null,
+      "sha256": "c8188dea0f27133f0e9266296e945b23ba9b544b975877d7343a92dc279ae25d"
+    }
+  ],
+  "provenanceNote": "Original filenames and media asset IDs were confirmed by the lead from Higgsfield downloads. Generation job IDs were not independently observed; null is intentional.",
+  "masterSha256": "5a2b31cb4d587f1595402667d9c3e0ed2a8455250ff6f4580c5e52c4eef6c703",
+  "video": {
+    "file": "club-walkthrough.mp4",
+    "sha256": "55e208ca302600ed30119a18618b264da167f7d9a0460678d8558e3f21caf102",
+    "sizeBytes": 75550339,
+    "width": 1920,
+    "height": 1080,
+    "codec": "h264",
+    "pixelFormat": "yuv420p",
+    "framesPerSecond": 30,
+    "durationSeconds": 147.033333,
+    "audio": {
+      "codec": "aac",
+      "sampleRate": 48000,
+      "channels": 2,
+      "durationSeconds": 147.0,
+      "targetBitrate": 160000,
+      "measuredIntegratedLufs": -16.11,
+      "measuredTruePeakDbtp": -1.37,
+      "measuredLoudnessRangeLu": 4.9
+    },
+    "encode": {
+      "preset": "fast",
+      "crf": 22,
+      "maxrate": "4M",
+      "bufsize": "8M",
+      "faststart": true
+    }
+  },
+  "poster": {
+    "file": "poster.jpg",
+    "sha256": "fc59db8f433ddb8c68585c171101df94fa0c171d76277fb72fc846daaca9c49c",
+    "sourceTimeSeconds": 12,
+    "width": 1920,
+    "height": 1080
+  },
+  "assembly": {
+    "shots": 5,
+    "transition": "crossdissolve",
+    "transitionSeconds": 0.8,
+    "nativeAudioPreserved": true,
+    "audioCrossfades": true,
+    "normalizationTarget": {
+      "integratedLufs": -18,
+      "truePeakDbtp": -1.5,
+      "loudnessRangeLu": 11
+    },
+    "sourceFramesPerSecond": 24,
+    "frameRateConversion": "24 to 30 fps frame duplication; no motion interpolation"
+  },
+  "validation": {
+    "ffprobePassed": true,
+    "fullDecodePassed": true,
+    "faststartVerified": true,
+    "sampledFramesPerClip": [
+      1,
+      10,
+      20,
+      28
+    ],
+    "audioAuditioned": false,
+    "continuousVisualPlaybackReviewed": false,
+    "limitations": [
+      "Architecture changes between shots; not one continuous navigable space.",
+      "Low lighting can obscure detail on a projector.",
+      "Music continuity and claimed tempo were not audibly assessed."
+    ]
+  }
+}

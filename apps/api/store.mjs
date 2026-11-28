@@ -80,7 +80,6 @@ export function createStore(dir) {
         requireCondition(!store.credentials(email), 409, 'EMAIL_UNAVAILABLE', 'This email is already registered. Sign in to continue.');
         const actor = current?.actor ?? uid();
         db.prepare('INSERT INTO accounts (actor, email, salt, password_hash) VALUES (?, ?, ?, ?)').run(actor, email, salt, hash);
-        if (!current) store.create(actor, 'The Dolomites', true);
         return { actor };
       });
     },
@@ -95,7 +94,6 @@ export function createStore(dir) {
         db.prepare('INSERT INTO accounts (actor,email,salt,password_hash) VALUES (?,?,?,?)')
           .run(actor, email, randomBytes(16), randomBytes(64));
         db.prepare('INSERT INTO google_accounts (subject,actor) VALUES (?,?)').run(subject, actor);
-        if (!current) store.create(actor, 'The Dolomites', true);
         return { actor };
       });
     },
@@ -110,9 +108,7 @@ export function createStore(dir) {
       if (!store.account(session?.actor)) return null;
       return rotateBrowser(token, current => {
         if (current?.guest_actor && !store.account(current.guest_actor)) return { actor: current.guest_actor };
-        const actor = uid();
-        store.create(actor, 'The Dolomites', true);
-        return { actor };
+        return { actor: uid() };
       });
     },
     pair(actor, project) {

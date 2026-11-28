@@ -147,7 +147,7 @@ export default function CoastalWalk({ state, photos: sources, title, onClose, on
       onBlur={() => controls.current?.keys.clear()} />
     <div className="walk-vignette" />
     <header className="walk-header">
-      <div className="walk-brand">everwhere<span>Immersive gameplay</span></div>
+      <div className="walk-brand">Everwhere<span>Immersive gameplay</span></div>
       <div className="walk-header-actions">
         <button onClick={() => setHelp(true)}>Controls</button>
         <button className="walk-exit" aria-label="Exit scene" onClick={onClose}><X size={16} /> <span>Exit scene</span></button>
