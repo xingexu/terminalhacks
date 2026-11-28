@@ -45,13 +45,13 @@ Camera capture remains optional. A real camera preview and synthetic lifecycle t
 
 - Current actual microphone input must execute import/navigation and visibly update the intended page.
 - Spoken recollection/correction preview and confirmation must save the intended text, followed by Remember/reload evidence. Isolated API/MCP tests passed, including persistence after app restart. A fresh browser recording also passed the current upload/review, entrance/interior, recollection confirmation and reload flow using mouse/keyboard.
-- Complete timed rehearsal and new 60-second recording remain pending. Native execution cannot be replaced by MCP injection or hidden manual actions in a sequence presented as voice-controlled.
+- Complete native timed rehearsal remains pending. A current 60-second manual-control cut is ready below; native execution cannot be replaced by MCP injection or hidden manual actions in a sequence presented as voice-controlled.
 
 ## Films
 
 **AMPM:** its separate Watch club walkthrough action plays a locally ready **147-second, 1080p** Higgsfield concept film with audio. Real playback and seeking beyond 80 seconds passed; no autoplay or burned-in title overlay. About this film and asset metadata preserve provenance. It depicts a fictional club and adults, not footage filmed inside AMPM. Its real exterior Street View remains a separate action. Full decode/audio headroom passed; subjective audio audition remains open.
 
-**60-second product video:** the earlier file `../research/everwhere/companion-film/everwhere-companion-60s.mp4` is a stale reference cut using older UI, labeled concept segments and deliberately silent audio. It does not record native VoiceOS execution. The new treatment is `../research/everwhere/DEMO-60-SECONDS.md` in the prepared Mac workspace, outside this repository; record the current app after native rehearsal passes. The club film does not replace this product demonstration.
+**60-second product video:** `../research/everwhere/demo-current-film/everwhere-current-60s.mp4` is the current fallback cut: exactly 60 seconds, 1080p/30fps, synthesized narrator and captions. It shows the current real website, one manual photo upload/review, Le Shack navigation and recollection persistence, followed by a separately labeled Higgsfield concept. Full decode, audio-level and sampled-frame checks passed; subjective audio audition remains open. It does not portray native VoiceOS execution. The stronger spoken treatment remains `../research/everwhere/DEMO-60-SECONDS.md`; record that take after native rehearsal passes. Both paths are in the prepared Mac workspace, outside this repository. The older `companion-film/everwhere-companion-60s.mp4` uses stale UI and silent audio; use the current fallback instead.
 
 ## Recovery
 
