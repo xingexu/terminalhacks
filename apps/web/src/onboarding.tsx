@@ -25,7 +25,7 @@ const steps: { kicker: string; title: string; text: string; note?: string; view?
     link: { href: 'https://www.voiceos.com', label: 'Get VoiceOS' } },
   { kicker: 'Shared Memories', title: 'You were there together.',
     text: 'Open the Tremblant weekend and switch between your friends’ perspectives. Add a photo and your own recollection, then choose Create together to combine the group’s photos.',
-    note: 'These sample collections use fictional contributors. Your additions stay in this browser session.',
+    note: 'These collections use fictional contributors. Demo additions are cleared when you reload or switch projects.',
     view: 'shared', target: '.menu button:nth-child(2)' },
   { kicker: 'Community Memories', title: 'See the same place differently.',
     text: 'Explore sample memories from the mountain, village and gondola. Open a collection, choose a contributor, and discover the details they remembered.',

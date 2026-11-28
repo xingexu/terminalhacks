@@ -78,7 +78,7 @@ export function Collections({ kind, onGenerate }: { kind: 'shared' | 'community'
         <div className="collection-card-copy"><div className="avatar-stack" aria-label={item.photos.length + ' demo contributors'}>{item.photos.map(p => <span key={p.id}>{p.name[0]}</span>)}</div>
           <h2>{item.title}</h2><p>{item.subtitle}</p><span className="collection-enter">Explore {item.photos.length} perspectives <ArrowRight size={18} /></span></div>
       </button>)}</div>
-      <div className="collection-footnote"><Users size={18} /><p>{kind === 'shared' ? 'Explore a sample trip, add your perspective, and bring the group’s memories together.' : 'Open a memory and switch viewpoints to see how the same place changes from person to person.'} Contributions stay in this browser session.</p></div>
+      <div className="collection-footnote"><Users size={18} /><p>{kind === 'shared' ? 'Explore a sample trip, add your perspective, and bring the group’s memories together.' : 'Open a memory and switch viewpoints to see how the same place changes from person to person.'} Demo contributions are cleared when you reload or switch projects.</p></div>
     </> : <>
       <div className="collection-detail-head"><button className="text-button" onClick={() => { setSelected(null); setAdding(false); }}><ArrowLeft size={16} /> All {kind === 'shared' ? 'shared' : 'community'} memories</button><span className="demo-label">Demo collection</span></div>
       <div className="collection-title"><div><h2 ref={detail} tabIndex={-1}>{collection.title}</h2><p>Mont Tremblant, Québec · {photos.length} perspectives</p></div>
@@ -90,7 +90,7 @@ export function Collections({ kind, onGenerate }: { kind: 'shared' | 'community'
         </div><blockquote>“{photo.story}”</blockquote><button className="btn primary" onClick={() => onGenerate({ title: collection.title, photos, returnView: kind })}><Sparkles size={16} /> Create together <ArrowRight size={16} /></button></aside>
       </div>
       {adding && <form className="contribution-form" ref={composer} onSubmit={addPerspective}><div className="section-heading"><h3>Your side of the story</h3><button type="button" className="icon-btn" onClick={() => setAdding(false)} aria-label="Close contribution"><X size={18} /></button></div>
-        <p className="muted">Add a photo, then tell us what you remember. This contribution is a local demo preview.</p>
+        <p className="muted">Add a photo, then tell us what you remember. This demo contribution is cleared when you reload or switch projects.</p>
         <label className="contribution-upload"><ImagePlus size={20} /><span>{upload?.name ?? 'Choose a photo'}</span><input type="file" accept="image/jpeg,image/png,image/webp" onChange={e => {
           const file = e.target.files?.[0]; if (!file) return;
           if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 20 * 1024 * 1024) { setError('Choose a JPG, PNG or WebP smaller than 20 MB.'); return; }

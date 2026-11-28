@@ -314,6 +314,12 @@ function App() {
   }, [project, state]);
   // On a phone the menu scrolls sideways; keep the current one in sight without moving the page.
   const activeView = state?.session.view;
+  const previousView = useRef(activeView);
+  useEffect(() => {
+    if (previousView.current === 'generate' && activeView !== 'generate') setGenerationSeed(null);
+    previousView.current = activeView;
+  }, [activeView]);
+  useEffect(() => { setGenerationSeed(null); }, [state?.session.eventId]);
   useEffect(() => {
     const bar = tabs.current;
     const active = bar?.querySelector<HTMLElement>('.active');

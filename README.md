@@ -2,7 +2,7 @@
 
 Everwhere is a private memory app for turning selected photos, clips, and recollections into an explorable timeline, albums, journals, and films. The workspace opens with **My Memories**, **Shared Memories**, **Community Memories**, and **Generate**. The ASCII landing dissolves over black into My Memories, then the tutorial opens after the home page has loaded for one second. Reopen the tutorial with the menu bar help button. Choose **Create a project** to begin, or explore the Mont Tremblant sample with fictional stories and generated imagery.
 
-Shared and community collections are interactive demos with fictional contributors. Photo and text contributions remain in the current browser session. Generate accepts selected photos and a typed or Fn-dictated description, waits ten seconds, then opens a prepared photo preview. Tejass’s immersive-world integration can replace this preview once his scene is connected. Albums, stories, films, and imported scenes remain available within My Memories.
+Shared and community collections are interactive demos with fictional contributors. Photo and text contributions are temporary and clear when you reload or switch projects. Generate accepts selected photos and a typed or Fn-dictated description, waits ten seconds, then opens a prepared photo preview. Tejass’s immersive-world integration can replace this preview once his scene is connected. Albums, stories, films, and imported scenes remain available within My Memories.
 
 ## Run locally
 
