@@ -64,4 +64,8 @@ See [acceptance status](docs/ACCEPTANCE.md) for exactly what was verified. Nativ
 
 ## Club film
 
-The AMPM sample includes **Watch club walkthrough** alongside its separate exterior place view. This plays a 2:27, 1080p Higgsfield concept film with audio, native playback controls and no burned-in text. It depicts a fictional club and adults, not the real venue interior. Provenance is available under About this film and in `apps/web/public/assets/ampm-club/metadata.json`. The player is hidden when the asset is unavailable.
+The AMPM sample includes **Watch club walkthrough** alongside its separate exterior place view. This plays a 2:27,1080p Higgsfield concept film with audio. It depicts a fictional club and adults, not the real venue interior. Provenance is available under About this film and in `apps/web/public/assets/ampm-club/metadata.json`.
+
+## Account options
+
+The demo profile works locally without OAuth. PR #8 also adds password accounts and optional Google sign-in. Google sign-in requires `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, and an exact registered `GOOGLE_REDIRECT_URI` in the server environment; it has not been configured for this demo.

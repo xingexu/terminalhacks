@@ -1,16 +1,18 @@
+> Current UI: PR #8 (`69bb449`) is integrated with the existing experiences. Landing → demo profile → Home → New Project/photo library → My Memories → destination. The final local video is `../research/everwhere/demo-final-60s/Everwhere-Demo-60s.mp4` (60s). User submission deadline: November 28, 3:57 p.m. Toronto.
+
 # Everwhere — current demo runbook
 
 ## Status — November 28, 2026
 
-**Current native VoiceOS microphone-to-action execution has not yet been tested.** The complete hands-free journey remains a rehearsal gate.
+**The user confirmed a native VoiceOS turn worked.** The complete spoken import, walk and recollection journey remains a rehearsal gate. Stay on the prepared guest demo profile; signing in or out changes the active account and requires re-pairing VoiceOS.
 
-Shared checkpoint **`077e2ce` is pushed**. Integration lead checks: **211 tests, typecheck and production build passed**. Real configured MCP/browser navigation, Le Shack entrance/interior, turn/forward/stop receipts, folder import/linking, source inspection and authored stop/heading reopening were verified. These are not proof of current microphone-to-action routing. Deployment and submission remain unverified. See [acceptance matrix](ACCEPTANCE.md).
+PR #8 (`69bb449`) is integrated on `codex/generation-sprint`. Integration lead checks: **215 tests, typecheck and production build passed**. Real configured MCP/browser navigation, Le Shack entrance/interior, turn/forward/stop receipts, folder import/linking, source inspection and authored stop/heading reopening were verified. These are not proof of current microphone-to-action routing. Deployment and submission remain unverified. See [acceptance matrix](ACCEPTANCE.md).
 
 ## Product and scope
 
-Everwhere connects photos and recollections to places you can revisit. The primary path is **Step Inside → simple local demo profile → My Memories → New Project → import from one connected Mont-Tremblant folder → explore → remember**. New Project creates a memory inside the same paired workspace. There is no community flow.
+Everwhere connects photos and recollections to places you can revisit. The primary path is **Step Inside → simple local demo profile → Home → My Memories → New Project → import from one connected Mont-Tremblant folder → explore → remember**. New Project creates a memory inside the same paired workspace. There is no community flow.
 
-The gallery includes fourteen sample destinations such as Mont-Tremblant, Banff, Kyoto and AMPM. The checked workspace also contained an added demo memory, making 15 visible cards. Main navigation is Explore, Remember, Watch and Create. Returning to the gallery does not automatically open a panorama.
+The gallery includes fourteen sample destinations such as Mont-Tremblant, Banff, Kyoto and AMPM. The checked workspace also contained an added demo memory, making 15 visible cards. Main navigation is Home, My Memories and Shared Memories. An opened memory includes Explore, Journal, Film and Studio tools. Returning to the gallery does not automatically open a panorama.
 
 The main route is **Village terrace → Le Shack entrance → Inside Le Shack**, with return links. Le Shack's published virtual tour supplies the real interior. W/S follow available panorama connections, A/D turn, and dragging looks around. Panorama-position transitions are accepted; this is not a continuous generated world. Supported API options hide navigation arrows; **Google and photographer attribution remain visible**.
 
@@ -51,7 +53,9 @@ Camera capture remains optional. A real camera preview and synthetic lifecycle t
 
 **AMPM:** its separate Watch club walkthrough action plays a locally ready **147-second, 1080p** Higgsfield concept film with audio. Real playback and seeking beyond 80 seconds passed; no autoplay or burned-in title overlay. About this film and asset metadata preserve provenance. It depicts a fictional club and adults, not footage filmed inside AMPM. Its real exterior Street View remains a separate action. Full decode/audio headroom passed; subjective audio audition remains open.
 
-**60-second product video:** `../research/everwhere/demo-current-film/everwhere-current-60s.mp4` is the current fallback cut: exactly 60 seconds, 1080p/30fps, synthesized narrator and captions. It shows the current real website, one manual photo upload/review, Le Shack navigation and recollection persistence, followed by a separately labeled Higgsfield concept. Full decode, audio-level and sampled-frame checks passed; subjective audio audition remains open. It does not portray native VoiceOS execution. The stronger spoken treatment remains `../research/everwhere/DEMO-60-SECONDS.md`; record that take after native rehearsal passes. Both paths are in the prepared Mac workspace, outside this repository. The older `companion-film/everwhere-companion-60s.mp4` uses stale UI and silent audio; use the current fallback instead.
+**Final 60-second product video:** `../research/everwhere/demo-final-60s/Everwhere-Demo-60s.mp4`, also delivered to `~/Downloads/Everwhere-Demo-60s.mp4`. Exactly 60.000 seconds, 1920×1080, 30fps, H.264/AAC; ElevenLabs narration and captions. It shows the PR8 UI, actual three-photo MCP import, gallery and Le Shack, plus one 10-second AI skiing concept. Closing credits identify the edited VoiceOS notch/replies and generated ski sequence; it is not a recording of native VoiceOS speech. Browser playback, 19 seek points, ending, captions, full decode and continuous audio passed. Local transcription verified the revised narration and exact closing line; Mont-Tremblant recognition differed, so its pronunciation merits human audition. Subjective human audio audition remains open. The older `demo-current-film` and `companion-film` cuts are superseded.
+
+The Home waveform button uses **browser dictation**. Native VoiceOS uses the Mac shortcut and the paired MCP integration. Do not describe the browser microphone button as a native VoiceOS action.
 
 ## Recovery
 
@@ -59,7 +63,7 @@ No available connection: turn or choose a listed destination; a blocked movement
 
 ### Pairing and native actions
 
-Inventory: **24 MCP actions**, manifest **v0.5.1**. The current token's expiry is **not verified in this runbook**. Check actual pairing status; do not assume the old recorded expiry is current.
+Inventory: **25 MCP actions**, manifest **v0.6.0**. The current token's expiry is **not verified in this runbook**. Check actual pairing status; do not assume the old recorded expiry is current.
 
 1. If pairing needs renewal, use the prepared project's **Connect VoiceOS → Pairing settings → Replace/Create pairing token**. Keep the token private.
 2. Update the configuration actually used by native MCP. With no explicit environment group, this is `~/.config/everwhere/voiceos.json`; preserve matching `api` and `project`, replace `token`, and retain file mode `600` and a private parent directory.

@@ -98,9 +98,9 @@ export function Timeline({ state, event, actions }: { state: Snapshot; event?: M
   </section>;
 }
 
-export function Explore({ state, event, actions, navigationRequest, consumeNavigation, galleryRequest, openClubFilm }: {
+export function Explore({ state, event, actions, navigationRequest, consumeNavigation, galleryRequest, openClubFilm, memoryId, onBack, pendingBrowserAnchors }: {
   state: Snapshot; event?: Memory; actions: ViewActions; navigationRequest: NavigationRequest | null;
-  consumeNavigation: (id: string) => void; galleryRequest: number; openClubFilm?: () => void;
+  consumeNavigation: (id: string) => void; galleryRequest: number; openClubFilm?: () => void; memoryId?: string; onBack?: () => void; pendingBrowserAnchors?: Set<string>;
 }) {
   const [openedEvent, setOpenedEvent] = useState<string | null>(null);
   const [entered, setEntered] = useState(false);
@@ -108,7 +108,7 @@ export function Explore({ state, event, actions, navigationRequest, consumeNavig
   const [spatial, setSpatial] = useState<string | null>(null);
   const activeEvent = event?.id;
   const selectedAnchor = state.anchors.find(item => item.id === state.session.anchorId);
-  const requestedTourAnchors = useRef(new Set<string>());
+  const requestedTourAnchors = useRef(pendingBrowserAnchors ?? new Set<string>());
   const lastGalleryRequest = useRef(galleryRequest);
   const worlds = state.worlds.filter(item => item.eventId === activeEvent && item.approved && item.status !== 'stale' && state.session.lens === 'all' &&
     item.sourceIds.every(id => event?.sourceIds.includes(id)));
@@ -145,6 +145,15 @@ export function Explore({ state, event, actions, navigationRequest, consumeNavig
     setOpenedEvent(memory.id); setEntered(false); setShowStory(false);
     setSpatial(memory.sampleDestination === 'ampm' && openClubFilm ? null : destination?.id ?? null);
   };
+  useEffect(() => {
+    if (!memoryId || memoryId === openedEvent || navigationRequest) return;
+    const memory = state.events.find(item => item.id === memoryId);
+    if (!memory) return;
+    const available = state.worlds.filter(item => item.eventId === memory.id && item.approved && item.status !== 'stale' && item.sourceIds.every(id => memory.sourceIds.includes(id)));
+    const destination = available.filter(item => item.format === 'tour' && item.tour?.liveStreetView).at(-1) ?? available.filter(item => item.format === 'glb').at(-1);
+    setOpenedEvent(memory.id); setEntered(false); setShowStory(false);
+    setSpatial(memory.sampleDestination === 'ampm' && openClubFilm ? null : destination?.id ?? null);
+  }, [memoryId]);
   const saveBrowserAnchor = async (anchorId: string) => {
     requestedTourAnchors.current.add(anchorId);
     const saved = await actions.select({ anchorId });
@@ -190,7 +199,7 @@ export function Explore({ state, event, actions, navigationRequest, consumeNavig
   const hiddenWorlds = state.session.lens === 'originals' && state.worlds.some(item => item.eventId === event.id && item.approved && item.status !== 'stale');
   return <section className="view-explore memory-detail">
     <div className="explore-stage">
-    <button className="btn compact subtle memory-back" onClick={() => { setOpenedEvent(null); setSpatial(null); setEntered(false); }}><ChevronLeft size={16} aria-hidden="true" /> All memories</button>
+    <button className="btn compact subtle memory-back" onClick={() => { setOpenedEvent(null); setSpatial(null); setEntered(false); onBack?.(); }}><ChevronLeft size={16} aria-hidden="true" /> All memories</button>
     {entered && photos.length > 0 && <Suspense fallback={<div className="notice" role="status">Opening immersive album…</div>}>
       <WalkableAlbum key={state.projectId + event.id + state.session.lens + photos.map(photo => photo.id).join(',')}
         state={state} photos={photos} title={event.title} onClose={() => setEntered(false)}
@@ -525,6 +534,6 @@ export function Remember({ state, event, actions }: { state: Snapshot; event?: M
         <div className="prompt-sources">{sourcesFor(state, question.sourceIds).map(item => <button key={item.id} onClick={() => actions.openSource(item)} aria-label={item.caption}><Thumb project={state.projectId} source={item} /></button>)}</div>
         <button className="btn" onClick={actions.openRecollection}><AudioLines size={16} /> Add your account</button></section>}
     </div>}
-    <Timeline state={state} event={event} actions={actions} />
+
   </div>;
 }

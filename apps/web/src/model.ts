@@ -51,6 +51,10 @@ export type WorldPreview = {
   diff: { label: string; text: string };
 };
 export type Movement = { id: string; worldId: string; viewerId?: string; direction: 'forward' | 'backward' | 'left' | 'right' | 'turn_left' | 'turn_right' | 'stop'; durationSeconds: number; degrees: number; issuedAt: string; expiresAt: string };
+export type GalleryNavigation =
+  | { action: 'open'; section?: 'remember' | 'watch' | 'create'; title: string; position?: never }
+  | { action: 'open'; section?: 'remember' | 'watch' | 'create'; position: number; title?: never }
+  | { action: 'next' | 'previous' | 'close' | 'camera_roll' };
 export type Session = { anchorNavigationId?: string | null; eventId: string | null; anchorId: string | null; view: View; lens: Lens; movement?: Movement;
   cameraViewerId?: string | null; cameraReceipt?: unknown;
   cameraAction?: { id: string; action: 'open' | 'capture' | 'close'; viewerId: string; eventId: string; issuedAt: string; expiresAt: string };

@@ -10,11 +10,12 @@ import { createHash } from 'node:crypto';
 import Ajv from 'ajv';
 import formats from 'ajv-formats';
 import { createStore } from './store.mjs';
+import { browserToken, registerAccountRoutes, setBrowserCookie } from './accounts.mjs';
 import { integrationManifest } from '../mcp/manifest.mjs';
 import { listLocalMedia, selectLocalMedia } from './local-library.mjs';
 import { ensureMemoryTour, seedMemoryLibrary } from './demo-library.mjs';
 import {
-  assertCapture, capturePreview, cleanMedia, commitCommand, createEvent, createFilmWorker, gapQuestion, getSnapshot,
+  assertCapture, capturePreview, cleanMedia, commitCommand, createEvent, createNamedMemory, createFilmWorker, gapQuestion, getSnapshot,
   inbox, navigateAnchor, observe, previewCommand, previewFilm, queueFilm, resolveEvent, revokeCapture, startCapture, updateSession,
   acknowledgeCameraAction, acknowledgeMovement, defaultWalkableWorld, movementSession, navigationGuide, normalizeSessionView, queueCameraAction, queueMovement, walkableWorlds
 } from './service.mjs';
@@ -39,10 +40,6 @@ const ajv = new Ajv({ strict: false });
 formats(ajv);
 const toolDefinitions = JSON.parse(readFileSync(join(root, 'packages/contracts/mcp-tools.json'))).tools;
 const toolValidation = new Map(toolDefinitions.map(tool => [tool.name, ajv.compile(tool.inputSchema)]));
-
-function cookie(request, name) {
-  return (request.headers.cookie || '').split(';').map(item => item.trim()).find(item => item.startsWith(name + '='))?.slice(name.length + 1);
-}
 
 async function streamFile(request, reply, path, mime) {
   const { size } = await stat(path);
@@ -89,6 +86,7 @@ export async function createApp({ dataDir = resolve(process.env.EVERWHERE_DATA |
     reply.code(status).send({ ok: false, code: error.status ? error.code : status === 413 ? 'FILE_TOO_LARGE' : 'REQUEST_FAILED', message: safe, ...error.details });
   });
   app.get('/health', async () => ({ ok: true }));
+  registerAccountRoutes(app, store);
 
   function auth(req, projectId) {
     let identity;
@@ -97,7 +95,7 @@ export async function createApp({ dataDir = resolve(process.env.EVERWHERE_DATA |
       check(identity, 401, 'TOKEN_EXPIRED', 'Pair VoiceOS again to continue.');
       check(identity.project === projectId, 404, 'PROJECT_NOT_FOUND', 'That private project is unavailable.');
     } else {
-      identity = store.browser(cookie(req, 'ew_session'));
+      identity = store.browser(browserToken(req));
       check(identity, 401, 'SESSION_REQUIRED', 'Open Everwhere to start a private workspace.');
     }
     return identity;
@@ -312,11 +310,14 @@ export async function createApp({ dataDir = resolve(process.env.EVERWHERE_DATA |
   }
 
   app.get('/v1/bootstrap', async (req, reply) => {
-    let identity = store.browser(cookie(req, 'ew_session'));
+    let identity = store.browser(browserToken(req));
     if (!identity) {
       identity = store.newBrowser();
-      const secure = req.protocol === 'https' || req.headers['x-forwarded-proto'] === 'https';
-      reply.header('Set-Cookie', 'ew_session=' + identity.token + '; Path=/; HttpOnly; SameSite=Lax; Max-Age=2592000' + (secure ? '; Secure' : ''));
+      setBrowserCookie(req, reply, identity.token);
+    }
+    // New accounts and fresh sign-outs reach the same workspace initialization
+    // as anonymous browsers, without restoring the retired sample project.
+    if (!store.list(identity.actor).length) {
       // The old fixed IDs are retained only for legacy regression fixtures.
       const project = store.create(identity.actor, legacyDemo ? 'The Dolomites' : 'My Memories', legacyDemo);
       if (!legacyDemo) await seedMemoryLibrary(store, identity.actor, project.id, dataDir);
@@ -672,7 +673,7 @@ export async function createApp({ dataDir = resolve(process.env.EVERWHERE_DATA |
       case 'list_local_media': return localLibrary(req, input.query ?? '');
       case 'import_local_media': return importLocalFiles(req, { ...input, consent: true });
       case 'create_memory': return update(req, 'revision.committed', state => {
-        const event = createEvent(state, input);
+        const event = input.requestId ? createNamedMemory(state, input) : createEvent(state, input);
         updateSession(state, { eventId: event.id, view: 'explore' });
         return { ...event, message: `Created ${event.title}. Choose photos from your connected folder next.` };
       });
@@ -681,6 +682,11 @@ export async function createApp({ dataDir = resolve(process.env.EVERWHERE_DATA |
       case 'navigate_anchor': return update(req, 'session.changed', state => navigateAnchor(state, input));
       case 'move_player': return update(req, 'session.changed', state => queueMovement(state, input));
       case 'camera_action': return update(req, 'session.changed', state => queueCameraAction(state, input));
+      case 'navigate_gallery': {
+        const { actor, project } = scope(req);
+        check(store.notifyGallery(actor, project, input), 409, 'VIEWER_OFFLINE', 'Open this project in Everwhere to navigate the gallery.');
+        return { ok: true, data: { title: 'Navigation sent to Everwhere.' } };
+      }
       case 'switch_view': return update(req, 'session.changed', state => updateSession(state, { view: input.view }));
       case 'set_lens': {
         check(input.mode !== 'dream', 400, 'LENS_UNAVAILABLE', 'Dream mode is unavailable.');

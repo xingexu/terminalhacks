@@ -285,6 +285,16 @@ export function createEvent(state, input) {
   return event;
 }
 
+export function createNamedMemory(state, { requestId, expectedRevision, title, placeLabel }) {
+  const key = 'memory:' + requestId;
+  const payload = { title: title.trim(), expectedRevision, ...(placeLabel !== undefined && { placeLabel: placeLabel.trim() }) };
+  const prior = replay(state, key, payload);
+  if (prior) return prior;
+  revision(state, expectedRevision);
+  const event = createEvent(state, payload);
+  return record(state, key, payload, event);
+}
+
 export function updateSession(state, input) {
   // A delayed close from an older tab must not unregister the newer owner.
   if (input.activeWorldId === null && input.viewerId !== state.session.activeViewerId) return state.session;

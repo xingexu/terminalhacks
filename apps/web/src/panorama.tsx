@@ -296,7 +296,7 @@ export default function Panorama({ url, title, initialNodeId, onNodeChange, onCl
       {previous && <img className="tour-previous" src={previous.image} alt="" aria-hidden="true" />}
     </div>
     <div className="tour-shade" />
-    <header className="tour-header"><div className="tour-brand">everwhere<span>{live ? 'Google Street View' : node?.projection === 'streetview' ? 'Street View reference' : 'Imagined reconstruction'}</span></div>
+    <header className="tour-header"><div className="tour-brand">Everwhere<span>{live ? 'Google Street View' : node?.projection === 'streetview' ? 'Street View reference' : 'Imagined reconstruction'}</span></div>
       <button className="tour-icon" onClick={onClose} aria-label="Exit walkthrough"><X size={20} /></button></header>
     {entering && <div className="tour-door-cue" role="status"><DoorOpen size={17} /> Through the doorway</div>}
     {live && notice && !entering && <div className="tour-door-cue" role="status">{notice}</div>}

@@ -18,7 +18,7 @@ export function DemoProfile({ onContinue }: { onContinue: (name: string) => void
     onContinue(name.slice(0, 60));
   };
   return <main className="profile-page">
-    <a className="profile-brand" href="/" aria-label="Everwhere home">everwhere</a>
+    <a className="profile-brand" href="/" aria-label="Everwhere home">Everwhere</a>
     <div className="profile-layout">
       <div className="profile-intro"><span className="eyebrow">A place for your memories</span>
         <h1>Some places<br />stay with you.</h1>
@@ -31,7 +31,7 @@ export function DemoProfile({ onContinue }: { onContinue: (name: string) => void
         <label htmlFor="profile-name">Your name</label>
         <input id="profile-name" name="name" autoComplete="given-name" maxLength={60} placeholder="e.g. Tejass…" required aria-describedby={error ? 'profile-error' : 'profile-note'} onChange={() => setError('')} />
         {error && <p id="profile-error" role="alert">{error}</p>}
-        <button className="btn primary" type="submit">Continue to My Memories <ArrowRight size={17} aria-hidden="true" /></button>
+        <button className="btn primary" type="submit">Continue to Everwhere <ArrowRight size={17} aria-hidden="true" /></button>
         <small id="profile-note">This is a demo profile saved in this browser. No account or password is created.</small>
       </form>
     </div>

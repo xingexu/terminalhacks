@@ -14,25 +14,45 @@
     },
     {
       "name": "create_memory",
-      "description": "Create and select a new private memory from a user-supplied title and optional place description. Save the returned id and pass it as eventId to import_local_media; do not reselect by title because titles can repeat. Then list_local_media and import the selected files. Ask for a place description if unknown. This does not reconstruct a past scene.",
+      "description": "Create and select a new private memory from a user-supplied title and optional place description. Save the returned id and pass it as eventId to import_local_media; do not reselect by title because titles can repeat. Then list_local_media and import the selected files. Ask for a place description if unknown. This does not reconstruct a past scene. For retry-safe creation, first get_context and send expectedRevision with a new requestId; reuse both unchanged on retries.",
       "inputSchema": {
         "type": "object",
         "properties": {
           "title": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 180
+            "maxLength": 180,
+            "pattern": "\\S"
           },
           "placeLabel": {
             "type": "string",
             "minLength": 1,
-            "maxLength": 180
+            "maxLength": 180,
+            "pattern": "\\S"
+          },
+          "expectedRevision": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Current project revision from get_context; provide together with requestId for a retry-safe creation."
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Unique request UUID, reused with the same title, place and revision on retries."
           }
         },
         "required": [
           "title"
         ],
-        "additionalProperties": false
+        "additionalProperties": false,
+        "dependencies": {
+          "requestId": [
+            "expectedRevision"
+          ],
+          "expectedRevision": [
+            "requestId"
+          ]
+        }
       }
     },
     {
@@ -52,7 +72,7 @@
     },
     {
       "name": "import_local_media",
-      "description": "Upload 1–12 selected file IDs from the already connected folder into this private project. Always pass the eventId returned by create_memory or confirmed in get_context. When the user asks to add these photos to that memory, confirm the selected files and destination once, then set linkToMemory:true: uploads and reviewed links complete before returning actual counts. Otherwise uploads stay in the review inbox. Keep keepLocation:false unless the user explicitly authorizes retaining embedded GPS. Existing linked files are skipped without duplicating. For later manual review, call preview_capture_link then confirm_change sequentially for each item using this eventId. After links complete call get_context for destinations. Never claim a plan uploaded photos or that public examples prove a personal visit.",
+      "description": "Upload 1\u201312 selected file IDs from the already connected folder into this private project. Always pass the eventId returned by create_memory or confirmed in get_context. When the user asks to add these photos to that memory, confirm the selected files and destination once, then set linkToMemory:true: uploads and reviewed links complete before returning actual counts. Otherwise uploads stay in the review inbox. Keep keepLocation:false unless the user explicitly authorizes retaining embedded GPS. Existing linked files are skipped without duplicating. For later manual review, call preview_capture_link then confirm_change sequentially for each item using this eventId. After links complete call get_context for destinations. Never claim a plan uploaded photos or that public examples prove a personal visit.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -111,7 +131,7 @@
     },
     {
       "name": "select_event",
-      "description": "Resolve event query or show candidates; selection only.",
+      "description": "Select a saved project event by title for editing or reviewing source material. For opening a photo library tile, including a sample memory, use navigate_gallery.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -200,7 +220,7 @@
     },
     {
       "name": "switch_view",
-      "description": "Switch view retaining active event.",
+      "description": "Open a section of Everwhere. Use explore for Home, remember for My Memories, watch for Shared Memories, or create for advanced memory creation. For a specific gallery tile or perspective use navigate_gallery.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -219,6 +239,85 @@
           "view"
         ],
         "additionalProperties": false
+      }
+    },
+    {
+      "name": "navigate_gallery",
+      "description": "Navigate the photo galleries in an open, paired Everwhere browser. To open a memory, provide its visible title or its one-based tile position. Supply a section if the user specifies one. To change perspectives or close the viewer, send only the action. This sends a navigation request without changing memory content. Use camera_roll to open the photo selection panel in Home. For automatic uploads from the already connected folder, use list_local_media and import_local_media.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "action": {
+            "type": "string",
+            "enum": [
+              "open",
+              "next",
+              "previous",
+              "close",
+              "camera_roll"
+            ],
+            "description": "Open a tile, move to the adjacent photo perspective, or close the current viewer. Use camera_roll to open the photo panel in Home."
+          },
+          "section": {
+            "type": "string",
+            "enum": [
+              "remember",
+              "watch"
+            ],
+            "description": "Optional gallery for open: remember is My Memories and watch is Shared Memories."
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 120,
+            "pattern": "\\S",
+            "description": "Memory title, for example NBA game or Mont-Tremblant."
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100000,
+            "description": "One-based position in the gallery, counting memory tiles from the start."
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "additionalProperties": false,
+        "oneOf": [
+          {
+            "properties": {
+              "action": {
+                "const": "open"
+              }
+            },
+            "oneOf": [
+              {
+                "required": [
+                  "title"
+                ]
+              },
+              {
+                "required": [
+                  "position"
+                ]
+              }
+            ]
+          },
+          {
+            "properties": {
+              "action": {
+                "enum": [
+                  "next",
+                  "previous",
+                  "close",
+                  "camera_roll"
+                ]
+              }
+            },
+            "maxProperties": 1
+          }
+        ]
       }
     },
     {
@@ -638,7 +737,7 @@
     },
     {
       "name": "camera_action",
-      "description": "Open the computer camera preview in the visible Everwhere browser, capture one photo after the user has reviewed the preview, or close the camera. Use action open before capture; browser camera permission and source consent remain required. Captured frames stay in the review inbox until preview_capture_link and confirm_change. A queued response is not proof of camera access or capture; inspect get_context cameraReceipt. The photo supplies a memory source, not a generated Google panorama. Never infer the displayed picture’s original date or location from its new camera capture.",
+      "description": "Open the computer camera preview in the visible Everwhere browser, capture one photo after the user has reviewed the preview, or close the camera. Use action open before capture; browser camera permission and source consent remain required. Captured frames stay in the review inbox until preview_capture_link and confirm_change. A queued response is not proof of camera access or capture; inspect get_context cameraReceipt. The photo supplies a memory source, not a generated Google panorama. Never infer the displayed picture\u2019s original date or location from its new camera capture.",
       "inputSchema": {
         "type": "object",
         "properties": {
